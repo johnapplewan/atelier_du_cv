@@ -31,7 +31,7 @@
 <p><span data-l="editeur.nom"></span>, <span data-l="editeur.adresse"></span>. Contact : <span data-l="editeur.email"></span>.</p>
 
 <h2>2. Données enregistrées dans votre navigateur</h2>
-<p>L'application enregistre vos contenus dans le stockage local de votre navigateur (<code>localStorage</code>) : nom, coordonnées, expériences, formations, compétences, lettres, annonces, suivi de candidatures, profils de recherche, préférence de thème. Ces données restent sur votre appareil, ne sont pas transmises à l'éditeur et ne sont pas accessibles depuis un autre appareil. Ce stockage est nécessaire au fonctionnement demandé : il ne nécessite pas de consentement au titre des règles sur les traceurs.</p>
+<p>L'application enregistre vos contenus dans le stockage local de votre navigateur (<code>localStorage</code>) : nom, coordonnées, expériences, formations, compétences, lettres, annonces, suivi de candidatures, profils de recherche, préférence de thème, indication que le guide d'accueil a déjà été ouvert. Ces données restent sur votre appareil, ne sont pas transmises à l'éditeur et ne sont pas accessibles depuis un autre appareil. Ce stockage est nécessaire au fonctionnement demandé : il ne nécessite pas de consentement au titre des règles sur les traceurs.</p>
 <p>Vous les contrôlez : bouton « Tout effacer », suppression d'une personne ou d'une candidature, « Sauvegarder » (fichier sur votre ordinateur) et « Restaurer ». Vider les données du site dans votre navigateur les supprime aussi.</p>
 
 <h2>3. Traitements côté serveur</h2>
@@ -43,6 +43,7 @@
     <tr><td>Recherche d'un lieu (<code>/api/lieu</code>)</td><td>Nom de commune saisi</td><td>API Adresse (data.gouv.fr)</td><td>Aucune</td></tr>
     <tr><td>Recherche d'entreprises (<code>/api/entreprises</code>)</td><td>Secteur (codes d'activité), zone, taille</td><td>API Recherche d'entreprises (data.gouv.fr)</td><td>Aucune</td></tr>
     <tr><td>Recherche d'offres d'alternance (<code>/api/alternance</code>)</td><td>Coordonnées de la commune choisie, rayon</td><td>API La bonne alternance (DGEFP)</td><td>Aucune</td></tr>
+    <tr><td>Recherche d'offres tous contrats (<code>/api/jobspipe</code>, phase de test)</td><td>Mots-clés saisis, commune</td><td>API JobsPipe</td><td>Aucune</td></tr>
   </tbody>
 </table>
 <p>Ces services reçoivent uniquement les critères de recherche ou l'adresse de l'annonce, jamais votre nom, vos coordonnées ni le contenu de votre CV ou de vos lettres. Ils ne servent qu'à répondre à votre demande.</p>

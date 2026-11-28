@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Atelier Candidature</title>
 <meta name="description" content="Atelier Candidature : base d'expériences, CV et lettres sur mesure, recherche d'entreprises et suivi de candidatures. Vos données restent dans votre navigateur.">
+<link rel="canonical" href="https://atelier-du-cv.pages.dev/app/">
+<meta property="og:type" content="website"><meta property="og:locale" content="fr_FR"><meta property="og:site_name" content="Atelier Candidature"><meta property="og:title" content="Atelier Candidature : colle une annonce, ton CV et ta lettre sont prêts"><meta property="og:description" content="Dépose ton parcours une fois : l'atelier compose ton CV et ta lettre pour chaque annonce. Gratuit pour le moment, sans compte."><meta property="og:url" content="https://atelier-du-cv.pages.dev/app/"><meta property="og:image" content="https://atelier-du-cv.pages.dev/assets/og/atelier-candidature.jpg"><meta property="og:image:type" content="image/jpeg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Atelier Candidature : colle une annonce, ton CV et ta lettre sont prêts à relire. Gratuit pour le moment."><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="https://atelier-du-cv.pages.dev/assets/og/atelier-candidature.jpg"><meta name="twitter:image:alt" content="Atelier Candidature : colle une annonce, ton CV et ta lettre sont prêts à relire. Gratuit pour le moment.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231F3A66'/%3E%3Ctext x='16' y='23' font-size='20' text-anchor='middle' fill='white' font-family='Georgia,serif' font-style='italic'%3E%C2%A7%3C/text%3E%3C/svg%3E">
 <!-- Polices et bibliothèques PDF hébergées sur ce même site : aucune ressource n'est chargée depuis un service tiers. -->
 <link rel="stylesheet" href="../vendor/fonts.css">
@@ -413,6 +415,12 @@
   .cv-doc [contenteditable]:focus{ outline:2px solid var(--accent,#888); outline-offset:2px; }
   .ats-list{ margin:0 0 6px; padding-left:18px; font-size:12.5px; line-height:1.55; color:var(--ink-600); }
   .ats-far{ color:var(--danger,#B3261E); font-weight:600; }
+  #cv-preview{ position:relative; }
+  .cv-doc .page-cut{ position:absolute; left:0; right:0; border-top:2px dashed #B3261E; height:0; pointer-events:none; }
+  .cv-doc .page-cut span{ position:absolute; right:6px; top:-9px; background:#fff; color:#B3261E; font-size:10px; font-weight:700; padding:0 6px; border-radius:8px; }
+  .cv-length{ display:flex; gap:8px; align-items:center; flex-wrap:wrap; font-size:12.5px; margin:0 0 8px; }
+  .cv-length .len-pill{ font-weight:700; padding:3px 10px; border-radius:999px; color:#fff; }
+  .cv-length .len-green{ background:#2E7D32; } .cv-length .len-yellow{ background:#B58105; } .cv-length .len-orange{ background:#D26A0A; } .cv-length .len-red{ background:#B3261E; }
   .cv-doc .gap-star{ color:#B3261E; font-weight:700; cursor:help; margin-left:2px; }
   .cv-doc .gap-note{ color:#B3261E; font-size:11px; margin:6px 0; }
   .cv-doc .cv-skillline{ margin:2px 0; }
@@ -472,6 +480,15 @@
 <body>
 
 <noscript><p style="padding:16px;">Atelier Candidature a besoin de JavaScript pour fonctionner. Vos données restent dans votre navigateur.</p></noscript>
+<dialog id="onb-dialog" aria-labelledby="onb-title" style="max-width:640px;width:94vw;border:1px solid var(--border-strong);border-radius:12px;background:var(--surface);color:var(--ink-900);padding:22px;">
+  <div id="onb-progress" class="hint" style="margin:0 0 6px;"></div>
+  <h3 id="onb-title" style="margin:0 0 10px;font-size:19px;"></h3>
+  <div id="onb-body" style="line-height:1.55;font-size:14.5px;"></div>
+  <div class="toolbar-row" style="margin-top:16px;justify-content:space-between;">
+    <span><button class="btn btn-ghost btn-sm" id="onb-prev" type="button">Précédent</button><button class="btn btn-ghost btn-sm" id="onb-close" type="button">Fermer</button></span>
+    <button class="btn btn-primary btn-sm" id="onb-next" type="button">Suivant</button>
+  </div>
+</dialog>
 <dialog id="ia-dialog" style="max-width:560px;width:92vw;border:1px solid var(--border-strong);border-radius:12px;background:var(--surface);color:var(--ink-900);padding:22px;">
   <h3 style="margin:0 0 8px;font-size:17px;">Assistant IA : ton compte Claude, sans clé obligatoire</h3>
   <p class="hint" style="margin:0 0 10px;">L'atelier fonctionne sans IA. Quand tu demandes une reformulation ou une lettre sur mesure, le travail est fait par <strong>ton compte Claude</strong> :</p>
@@ -536,6 +553,7 @@
     <div class="topbar-actions" id="app-menu">
       <button class="icon-btn" id="btn-theme" type="button"><span id="theme-icon" aria-hidden="true"></span><span class="theme-label mobile-only" id="theme-label"></span></button>
       <button class="btn btn-ghost btn-sm" id="btn-ia-settings" title="Assistant IA facultatif : reformulation et lettre sur mesure">Assistant IA : <span id="ia-state">copier-coller</span></button>
+      <button class="btn btn-ghost btn-sm" id="btn-onb" title="Guide pas à pas pour réussir ta première candidature">Guide</button>
       <button class="btn btn-ghost btn-sm" id="btn-reset" title="Effacer la bibliothèque et repartir de zéro">Tout effacer</button>
       <button class="btn btn-ghost btn-sm" id="btn-export-cv-lettre">CV + Lettre (PDF)</button>
       <button class="btn btn-primary btn-sm" id="btn-export-all">Télécharger le dossier complet (PDF)</button>
@@ -587,6 +605,7 @@
       <button class="rail-item" data-tab="freelance" data-group="chercher"><span class="num">11</span>Freelance<span class="status-dot" id="dot-freelance"></span></button>
       <button class="rail-item" data-tab="plaquette" data-group="chercher"><span class="num">12</span>Plaquette<span class="status-dot" id="dot-plaquette"></span></button>
       <button class="rail-item" data-tab="entretien" data-group="suivi"><span class="num">13</span>Entretien<span class="status-dot" id="dot-entretien"></span></button>
+      <button class="rail-item" data-tab="regles" data-group="prep"><span class="num">14</span>Règles<span class="status-dot" id="dot-regles"></span></button>
     </div>
     <div class="rail-foot">Ta bibliothèque (expériences, compétences, lettres, candidatures) reste dans ce navigateur. Seuls le lien d'une annonce ou les critères d'une recherche d'entreprises transitent, jamais ton CV ni tes coordonnées.</div>
   </nav>
@@ -644,6 +663,11 @@
               </div>
               <div class="chips" id="cv-skill-chips"></div>
               <div class="chips" id="cv-skill-suggest" style="margin-top:10px;"></div>
+              <details style="margin-top:12px;" id="skill-cats-box"><summary class="hint" style="cursor:pointer;">Catégories de compétences (renommer, ajouter, supprimer)</summary>
+                <p class="hint" style="margin:8px 0;">Dans le CV, les compétences sont regroupées par catégorie. Chaque compétence est classée automatiquement ; choisis une autre catégorie avec le menu de sa pastille. Tes catégories s'ajoutent à celles proposées.</p>
+                <div id="skill-cats-editor"></div>
+                <div style="display:flex;gap:8px;margin-top:8px;"><input type="text" id="skill-cat-new" placeholder="ex. Langages, Réseaux sociaux, Pédagogie" maxlength="40"><button class="btn btn-sm" id="btn-skill-cat-add" type="button">Ajouter une catégorie</button></div>
+              </details>
             </div>
           </div>
 
@@ -688,8 +712,53 @@
           <div style="display:flex;gap:8px;"><input type="text" id="viser-metier" placeholder="ex. Négociateur immobilier, UX designer…"><button class="btn btn-sm" id="btn-viser-metier" type="button">Vérifier et créer</button></div>
           <p class="hint" id="viser-result" style="margin:8px 0 0;"></p>
         </div>
+        <div class="card" style="margin-bottom:16px;">
+          <span class="eyebrow">Créer un profil sur mesure</span>
+          <p class="hint" style="margin:6px 0 10px;">Pour une orientation que la liste ne propose pas (ex. « communication audiovisuelle », « vidéo corporate », « formation soft skills et gestion du stress »). Aucune vérification : c'est toi qui décides. Le nom sert de référence ; le titre est celui qui s'affichera sur le CV.</p>
+          <div class="row2">
+            <div class="field"><label for="pf-ref">Nom du profil (référence)</label><input type="text" id="pf-ref" placeholder="ex. Vidéo corporate"></div>
+            <div class="field"><label for="pf-titre">Titre sur le CV</label><input type="text" id="pf-titre" placeholder="ex. Réalisateur de films d'entreprise"></div>
+          </div>
+          <div class="field"><label for="pf-mots">Mots-clés (séparés par des virgules)</label><input type="text" id="pf-mots" placeholder="ex. montage, étalonnage, Premiere Pro, motion design, tournage"></div>
+          <div class="toolbar-row"><button class="btn btn-sm" id="btn-pf-create" type="button">Créer ce profil</button><span class="hint" id="pf-status"></span></div>
+        </div>
         <span class="eyebrow">Mes profils</span>
         <div id="profils-list" style="margin-top:8px;"></div>
+      </div>
+    </section>
+
+    <!-- PANEL RÈGLES -->
+    <section class="panel" id="panel-regles">
+      <div class="panel-head">
+        <h2>Règles : ce que l'atelier met en avant</h2>
+        <p>La personne qui lit ton CV doit pouvoir se projeter. Ces règles décident quelles références, expériences, compétences et formations passent devant selon la cible, et quels principes de communication l'atelier vérifie. Tout est modifiable ; l'atelier apprend aussi de tes corrections.</p>
+      </div>
+      <div style="max-width:980px;">
+        <div class="card" style="margin-bottom:16px;">
+          <span class="eyebrow">1. Ce qui passe devant</span>
+          <p class="hint" style="margin:6px 0 10px;">Chaque curseur dit l'importance d'un critère (0 = ignoré, 5 = très important). Un élément qui ne concerne pas la cible n'apparaît pas, sauf pour éviter un CV vide.</p>
+          <div id="rg-poids"></div>
+          <label class="hint" style="display:flex;gap:6px;align-items:center;margin:8px 0;"><input type="checkbox" id="rg-strict"> Mode strict : ne pas afficher ce qui ne concerne pas la cible</label>
+          <span class="eyebrow" style="display:block;margin-top:10px;">Combien d'éléments</span>
+          <div id="rg-limites" class="row2" style="margin-top:6px;"></div>
+          <div class="toolbar-row" style="margin-top:8px;"><button class="btn btn-ghost btn-sm" id="rg-reset-poids" type="button">Rétablir les valeurs de base</button></div>
+        </div>
+        <div class="card" style="margin-bottom:16px;">
+          <span class="eyebrow">2. Principes de communication</span>
+          <p class="hint" style="margin:6px 0 10px;">Sens, ambiguïté, preuve, clarté… Ajoute ici chaque principe que tu découvres : l'atelier le vérifie dans le CV, la lettre et la plaquette, et le rappelle à l'IA quand tu l'utilises. Un principe peut surveiller des <strong>mots</strong> à éviter, des <strong>débuts de phrase</strong>, une <strong>longueur</strong> de phrase, une <strong>part de chiffres</strong>, ou rester un rappel <strong>libre</strong>.</p>
+          <div id="rg-principes"></div>
+          <div class="toolbar-row"><button class="btn btn-sm" id="rg-add" type="button">+ Ajouter un principe</button><button class="btn btn-ghost btn-sm" id="rg-reset-principes" type="button">Rétablir les principes de base</button></div>
+        </div>
+        <div class="card" style="margin-bottom:16px;">
+          <span class="eyebrow">3. Ce que l'atelier a appris de tes corrections</span>
+          <p class="hint" style="margin:6px 0 10px;">Quand tu coches ou décoches un élément dans la composition du CV, l'atelier s'en souvient pour les cibles qui ressemblent à celle-là (même profil, ou au moins deux mots de la cible en commun). Après 2 corrections dans le même sens, il applique ton choix tout seul.</p>
+          <div id="rg-appris"></div>
+        </div>
+        <div class="card" style="margin-bottom:16px;">
+          <span class="eyebrow">4. Contrôler mes documents</span>
+          <div class="toolbar-row" style="margin-top:6px;"><button class="btn btn-primary btn-sm" id="rg-check" type="button">Contrôler le CV, la lettre et la plaquette en cours</button></div>
+          <div id="rg-check-out" style="margin-top:10px;"></div>
+        </div>
       </div>
     </section>
 
@@ -725,8 +794,8 @@
     <!-- PANEL OFFRES -->
     <section class="panel" id="panel-offres">
       <div class="panel-head">
-        <h2>Offres d'alternance</h2>
-        <p>Cherche les offres d'alternance et les entreprises qui recrutent souvent, près de chez toi, avec La bonne alternance. Un clic prépare la candidature : annonce, mots-clés, CV et lettre sur mesure.</p>
+        <h2>Offres d'emploi et d'alternance</h2>
+        <p>Cherche des offres d'alternance (La bonne alternance) ou tous types de contrats (JobsPipe, en test), près de chez toi. Un clic prépare la candidature : annonce, mots-clés, CV et lettre sur mesure.</p>
       </div>
       <div style="max-width:980px;">
         <div class="card" id="off-unavailable" style="margin-bottom:16px;">
@@ -735,6 +804,8 @@
           <div class="toolbar-row"><button class="btn btn-primary btn-sm" id="btn-off-to-annonce" type="button">Coller une annonce</button><button class="btn btn-ghost btn-sm" id="btn-off-to-recherche" type="button">Chercher des entreprises à démarcher</button></div>
         </div>
         <div class="card" id="off-form-card" style="margin-bottom:16px;">
+          <div class="field" style="margin-bottom:10px;"><label for="off-source">Source des offres</label>
+            <select id="off-source"><option value="alternance">Alternance : La bonne alternance (gratuit, officiel)</option><option value="jobspipe">Tous contrats : JobsPipe (phase de test)</option></select></div>
           <div class="row2">
             <div class="field"><label for="off-profil">Profil de recherche</label><select id="off-profil"></select></div>
             <div class="field"><label for="off-q">Mots-clés (gardent les offres qui en contiennent au moins un)</label><input type="text" id="off-q" placeholder="ex. développeur web, communication"></div>
@@ -744,17 +815,17 @@
             <div class="field"><label for="off-lieu">Lieu</label>
               <div style="display:flex;gap:8px;"><input type="text" id="off-lieu" placeholder="ex. Reims"><button class="btn btn-sm" id="btn-off-lieu" type="button">Chercher le lieu</button></div>
               <div class="chips" id="off-lieu-list" style="margin-top:6px;"></div></div>
-            <div class="field"><label for="off-dist">Rayon</label><select id="off-dist"><option value="10">10 km</option><option value="30" selected>30 km</option><option value="50">50 km</option><option value="100">100 km</option></select></div>
+            <div class="field"><label for="off-dist">Rayon (alternance)</label><select id="off-dist"><option value="10">10 km</option><option value="30" selected>30 km</option><option value="50">50 km</option><option value="100">100 km</option></select></div>
           </div>
-          <div class="toolbar-row"><button class="btn btn-primary btn-sm" id="btn-off-go" type="button">Rechercher des offres d'alternance</button></div>
+          <div class="toolbar-row"><button class="btn btn-primary btn-sm" id="btn-off-go" type="button">Rechercher des offres</button></div>
           <p class="hint" id="off-status" style="margin:10px 0 0;"></p>
-          <p class="hint" style="margin:6px 0 0;">Seuls le lieu (coordonnées de la commune) et le rayon sont transmis, par le serveur de l'atelier, à La bonne alternance ; les mots-clés filtrent les résultats sur ton appareil. Ni ton nom, ni tes coordonnées, ni ton CV.</p>
+          <p class="hint" style="margin:6px 0 0;">Alternance : seuls le lieu (coordonnées de la commune) et le rayon sont transmis, par le serveur de l'atelier, à La bonne alternance ; les mots-clés filtrent sur ton appareil. Tous contrats : seuls les mots-clés et la commune sont transmis à JobsPipe (le rayon n'est pas pris en compte). Ni ton nom, ni tes coordonnées, ni ton CV.</p>
           <p class="hint" style="margin:6px 0 0;">Tu peux aussi chercher directement sur le <a href="https://labonnealternance.apprentissage.beta.gouv.fr/" target="_blank" rel="noopener noreferrer">moteur de La bonne alternance</a>, qui regroupe toutes ses offres.</p>
         </div>
         <div id="off-results"></div>
         <div id="off-recruiters" style="margin-top:20px;"></div>
         <button class="btn btn-ghost btn-sm" id="off-more" type="button" style="display:none;margin-top:8px;">Voir plus d'offres</button>
-        <p class="hint" id="off-attrib" style="display:none;margin-top:14px;">Offres issues de La bonne alternance (labonnealternance.apprentissage.beta.gouv.fr, DGEFP), affichées le temps de la recherche et non conservées. La candidature se fait sur la source de l'offre.</p>
+        <p class="hint" id="off-attrib" style="display:none;margin-top:14px;"><span id="off-attrib-txt"></span> Affichées le temps de la recherche et non conservées. La candidature se fait sur la source de l'offre.</p>
       </div>
     </section>
 
@@ -762,9 +833,30 @@
     <section class="panel" id="panel-freelance">
       <div class="panel-head">
         <h2>Freelance : proposer mes services</h2>
-        <p>Décris ton offre de service, puis trouve les structures qui peuvent te confier des missions (ESN, cabinets, agences d'intérim, portage, organismes de formation, entreprises) et envoie-leur une lettre d'offre de service ciblée, à la place d'une lettre de motivation.</p>
+        <p>Organise ton activité en projets (un par client ou par cible) et en propositions, puis décris chaque offre de service, puis trouve les structures qui peuvent te confier des missions (ESN, cabinets, agences d'intérim, portage, organismes de formation, entreprises) et envoie-leur une lettre d'offre de service ciblée, à la place d'une lettre de motivation.</p>
       </div>
       <div style="max-width:980px;">
+        <div class="card" style="margin-bottom:16px;" id="fl-projets-card">
+          <span class="eyebrow">Projets et propositions</span>
+          <p class="hint" style="margin:6px 0 10px;">Un <strong>projet</strong> correspond à un client ou à une cible (ex. restaurateurs, PME industrielles, particuliers). Chaque projet contient plusieurs <strong>propositions</strong> : chacune a ses prestations, son tarif et ses plaquettes. Une proposition peut partir de l'un de tes profils (donc de ton CV) ou être entièrement libre.</p>
+          <div class="row2">
+            <div class="field"><label for="fl-projet-sel">Projet</label><select id="fl-projet-sel"></select></div>
+            <div class="field"><label for="fl-projet-nom">Nom du projet</label><input type="text" id="fl-projet-nom" maxlength="60" placeholder="ex. Restaurateurs de la Marne"></div>
+          </div>
+          <div class="row2">
+            <div class="field"><label for="fl-projet-cible">Cible (client ou type de client)</label><input type="text" id="fl-projet-cible" maxlength="120" placeholder="ex. restaurateurs, PME industrielles"></div>
+            <div class="field"><label for="fl-projet-dest">Destinataires</label><select id="fl-projet-dest"><option value="pro">Professionnels (entreprises)</option><option value="particulier">Particuliers</option><option value="mixte">Les deux</option></select></div>
+          </div>
+          <div class="field"><label for="fl-projet-persona">Persona : la personne à convaincre (texte libre)</label><textarea id="fl-projet-persona" style="min-height:60px;" placeholder="ex. gérant de restaurant, 45 ans, peu de temps, méfiant envers les agences, veut des clients réguliers"></textarea></div>
+          <div class="toolbar-row" style="margin-bottom:14px;"><button class="btn btn-sm" id="btn-fl-projet-add" type="button">+ Nouveau projet</button><button class="btn btn-ghost btn-sm" id="btn-fl-projet-del" type="button">Supprimer ce projet</button></div>
+          <div class="row2">
+            <div class="field"><label for="fl-prop-sel">Proposition</label><select id="fl-prop-sel"></select></div>
+            <div class="field"><label for="fl-prop-nom">Nom de la proposition</label><input type="text" id="fl-prop-nom" maxlength="60" placeholder="ex. Site vitrine, Formation équipe"></div>
+          </div>
+          <div class="field"><label for="fl-prop-profil">Partir d'un profil (CV)</label><select id="fl-prop-profil"></select>
+            <p class="hint" style="margin:4px 0 0;">Le profil choisi donne le titre professionnel et oriente les prestations suggérées. « Sans CV » : proposition libre, sans lien avec un profil.</p></div>
+          <div class="toolbar-row"><button class="btn btn-sm" id="btn-fl-prop-add" type="button">+ Nouvelle proposition</button><button class="btn btn-ghost btn-sm" id="btn-fl-prop-dup" type="button">Dupliquer</button><button class="btn btn-ghost btn-sm" id="btn-fl-prop-del" type="button">Supprimer</button></div>
+        </div>
         <div class="card" style="margin-bottom:16px;">
           <span class="eyebrow">Mon offre de service</span>
           <div id="fl-suggest" style="margin-top:8px;"></div>
@@ -778,11 +870,14 @@
           </div>
           <div class="row2">
             <div class="field"><label for="fl-zone">Zone d'intervention</label><input type="text" id="fl-zone" placeholder="ex. Reims, Paris, France entière à distance"></div>
-            <div class="field"><label for="fl-tjm">Tarif indicatif (facultatif)</label><input type="text" id="fl-tjm" placeholder="ex. à partir de 450 € par jour">
-              <label class="hint" style="display:flex;gap:6px;align-items:center;margin-top:4px;"><input type="checkbox" id="fl-showtjm"> L'indiquer dans les lettres</label></div>
+            <div class="field"><label for="fl-tarif-type">Tarif (facultatif)</label><select id="fl-tarif-type"></select>
+              <input type="text" id="fl-tjm" style="margin-top:6px;" placeholder="ex. à partir de 450 € par jour">
+              <label class="hint" style="display:flex;gap:6px;align-items:center;margin-top:4px;"><input type="checkbox" id="fl-showtjm"> L'indiquer dans les lettres, e-mails et plaquettes</label>
+              <p class="hint" id="fl-tarif-preview" style="margin:4px 0 0;"></p></div>
           </div>
           <div class="field"><label>Références : missions à citer (tirées de tes expériences)</label><div id="fl-refs"></div>
-            <p class="hint" style="margin:4px 0 0;">Sans sélection, les deux expériences les plus proches de tes prestations sont citées.</p></div>
+            <p class="hint" style="margin:4px 0 0;">Sans sélection, les deux références les mieux classées sont citées : l'atelier classe selon la cible et le persona du projet, tes prestations, les résultats chiffrés, la récence et tes corrections (onglet Règles).</p>
+            <div class="toolbar-row" style="margin-top:6px;"><button class="btn btn-ghost btn-sm" id="btn-fl-refs-auto" type="button">Appliquer la sélection suggérée</button></div></div>
           <div class="field"><label for="fl-import">Compléter avec un texte (plaquette, missions, références, services…)</label>
             <textarea id="fl-import" style="min-height:90px;" placeholder="Colle un texte : l'atelier trie et organise les prestations, missions et références, et les ajoute à ta base."></textarea>
             <div class="toolbar-row" style="margin-top:6px;"><button class="btn btn-ghost btn-sm" id="btn-fl-import" type="button">Analyser et ajouter</button><span class="hint" id="fl-import-status"></span></div></div>
@@ -876,6 +971,15 @@
             <div class="toolbar-row"><button class="btn btn-sm" id="btn-pq-new" type="button">Nouvelle plaquette</button><button class="btn btn-ghost btn-sm" id="btn-pq-dup" type="button">Dupliquer</button><button class="btn btn-ghost btn-sm" id="btn-pq-del" type="button">Supprimer</button></div>
             <p class="hint" style="margin:8px 0 0;">Une plaquette par positionnement (cible, offre, accroche) : note les envois plus bas pour voir celles qui fonctionnent.</p>
           </div>
+          <div class="card" style="margin-bottom:16px;"><span class="eyebrow">Pour qui est cette plaquette ?</span>
+            <p class="hint" style="margin:6px 0 10px;">Reprend le projet de la proposition ; modifie-le ici pour tester une autre cible (test A/B). Le destinataire et le persona changent les accroches et les baselines proposées.</p>
+            <div class="row2">
+              <div class="field"><label for="pq-dest">Destinataires</label><select id="pq-dest"><option value="">Comme le projet</option><option value="pro">Professionnels</option><option value="particulier">Particuliers</option></select></div>
+              <div class="field"><label for="pq-cible">Cible</label><input type="text" id="pq-cible" maxlength="120" placeholder="Comme le projet"></div>
+            </div>
+            <div class="field"><label for="pq-persona">Persona (texte libre)</label><textarea id="pq-persona" style="min-height:56px;" placeholder="Comme le projet"></textarea></div>
+            <p class="hint" id="pq-pour-hint" style="margin:0;"></p>
+          </div>
           <div class="card" style="margin-bottom:16px;"><span class="eyebrow">Offres de cette plaquette</span><div id="pq-offres" style="margin-top:8px;"></div></div>
           <div class="card" style="margin-bottom:16px;"><span class="eyebrow">Accroches et baselines</span><div id="pq-accroches" style="margin-top:8px;"></div></div>
           <div class="card" style="margin-bottom:16px;">
@@ -961,15 +1065,28 @@
     <section class="panel panel-doc" id="panel-cv">
       <div class="panel-head">
         <h2>Le CV, format ATS</h2>
-        <p>Le CV est composé à partir de ta base, selon le profil et l'annonce : les éléments les plus pertinents sont retenus, triés et organisés. Il se met à jour dès que ta base évolue. Un astérisque (*) signale ce qui pourrait manquer.</p>
+        <p>Le CV est composé à partir de ta base, selon le profil et l'annonce : les éléments les plus pertinents sont retenus, triés et organisés. Il se met à jour dès que ta base évolue. Ce qui pourrait manquer est listé sous le score et dans la composition, jamais dans le CV.</p>
       </div>
       <div class="split">
         <div class="controls-col">
 
+          <div class="card" style="margin-bottom:16px;" id="card-cible">
+            <span class="eyebrow">À qui s'adresse ce CV ?</span>
+            <p class="hint" style="margin:6px 0 10px;">Chaque candidature a son CV. Choisis un profil, ou écris le poste ou le secteur visé : le titre, l'accroche et les éléments retenus se recomposent depuis ta base. Une annonce ou une offre déjà chargée sert aussi de cible.</p>
+            <div class="field"><label for="cv-orientation">Profil utilisé</label><select id="cv-orientation"></select></div>
+            <div class="row2">
+              <div class="field"><label for="cv-cible-poste">Poste ou secteur visé</label><input type="text" id="cv-cible-poste" placeholder="ex. Monteur vidéo, communication audiovisuelle"></div>
+              <div class="field"><label for="cv-cible-ent">Entreprise visée (facultatif)</label><input type="text" id="cv-cible-ent" placeholder="ex. Studio Lumière"></div>
+            </div>
+            <label class="hint" style="display:flex;gap:6px;align-items:center;"><input type="checkbox" id="cv-titre-annonce" checked> Reprendre le poste visé comme titre du CV</label>
+            <label class="hint" style="display:flex;gap:6px;align-items:center;margin-bottom:8px;"><input type="checkbox" id="cv-reset-pins" checked> Repartir de la sélection automatique (retire mes cases cochées et décochées)</label>
+            <div class="toolbar-row"><button class="btn btn-primary btn-sm" id="btn-cv-adapter" type="button">Adapter tout le CV à cette cible</button><span class="hint" id="cv-adapt-status"></span></div>
+          </div>
+
           <div class="card" style="margin-bottom:16px;">
             <div class="row2">
               <div class="field"><label for="cv-nom">Nom complet</label><input type="text" id="cv-nom" placeholder="ex. Camille Farrow"></div>
-              <div class="field"><label for="cv-titre">Titre / accroche</label><input type="text" id="cv-titre" placeholder="ex. Chargée de communication junior"></div>
+              <div class="field"><label for="cv-titre">Titre de ce CV</label><input type="text" id="cv-titre" placeholder="ex. Chargée de communication junior"></div>
             </div>
             <div class="row2">
               <div class="field"><label for="cv-email">Email</label><input type="email" id="cv-email" placeholder="prenom.nom@mail.com"></div>
@@ -1020,6 +1137,8 @@
             <div id="compo-lists"></div>
           </div>
 
+          <div class="card" style="margin-bottom:16px;" id="card-principes"><span class="eyebrow">Principes de communication</span><div id="cv-principes" style="margin-top:6px;"></div></div>
+
           <div class="card">
             <div class="gauge-wrap">
               <div>
@@ -1052,6 +1171,7 @@
           </div>
           <div style="margin:0 0 8px;"><label class="hint" style="display:flex;gap:6px;align-items:center;"><input type="checkbox" id="anon-mask-employers"> Anonymiser aussi les noms d'employeurs dans le PDF anonymisé</label>
           <label class="hint" style="display:flex;gap:6px;align-items:center;"><input type="checkbox" id="anon-mask-schools"> Anonymiser aussi les noms d'établissements de formation</label></div>
+          <div class="cv-length" id="cv-length" aria-live="polite"></div>
           <div class="paper cv-doc" id="cv-preview"></div>
           <span class="download-status" id="cv-download-status"></span>
         </div>
@@ -1679,10 +1799,11 @@ function persist(){
 
 /* ---------------- onglets & statut ---------------- */
 
-var TABS = ["base","profils","recherche","offres","annonce","cv","lettre","annexe","email","candidatures","freelance","plaquette","entretien"];
+var TABS = ["base","profils","recherche","offres","annonce","cv","lettre","annexe","email","candidatures","freelance","plaquette","entretien","regles"];
 var activeTab = "annonce";
 
 function statusFor(tab){
+  if(tab === "regles"){ return (reglesState().corrections || []).length ? "ready" : "empty"; }
   if(tab === "base"){ var L = state.library; return (L.experiences.length || L.formations.length || L.competences.length) ? "ready" : "empty"; }
   if(tab === "profils"){ return state.profils.length ? "ready" : "empty"; }
   if(tab === "offres"){ return (state.offresResultats || []).length ? "ready" : "empty"; }
@@ -1745,6 +1866,8 @@ function switchTab(tab){
   if(tab === "plaquette" && typeof renderPlaquette === "function"){ renderPlaquette(); }
   if(tab === "email" && typeof renderEmail === "function"){ renderEmail(); }
   if(tab === "entretien" && typeof renderEntretienFiche === "function"){ renderEntretienFiche(); }
+  if(tab === "regles" && typeof renderRegles === "function"){ renderRegles(); }
+  if(tab === "cv" && typeof scheduleCvLength === "function"){ setTimeout(renderCvLength, 60); }
   if(tab === "offres" && typeof offProfilOptions === "function"){ renderOffAvailability(); offProfilOptions(); renderOffResults(); }
   TABS.forEach(function(t){
     document.getElementById("panel-"+t).classList.toggle("active", t === tab);
@@ -1883,7 +2006,7 @@ function makePdfClone(el, width){
   clone.removeAttribute("id");
   clone.querySelectorAll("[id]").forEach(function(n){ n.removeAttribute("id"); });
   clone.querySelectorAll("[contenteditable]").forEach(function(n){ n.removeAttribute("contenteditable"); });
-  clone.querySelectorAll(".gap-star, .gap-note").forEach(function(n){ n.remove(); });
+  clone.querySelectorAll(".gap-star, .gap-note, .page-cut").forEach(function(n){ n.remove(); });
   clone.style.cssText = "position:fixed;left:-10000px;top:0;width:" + width + "px;min-height:0;padding:0;margin:0;border:0;box-shadow:none;border-radius:0;background:#fff;";
   document.body.appendChild(clone);
   return clone;
@@ -1992,7 +2115,7 @@ wireExportButton("btn-export-all", "export-all-status",
 
 document.getElementById("btn-reset").addEventListener("click", function(){
   if(!confirm("Effacer toutes les informations saisies (bibliothèque comprise) et repartir d'un dossier vide ?")) return;
-  try{ localStorage.removeItem("atelier-candidature-v2"); localStorage.removeItem("atelier-candidature-ia-pref"); }catch(e){}
+  try{ localStorage.removeItem("atelier-candidature-v2"); localStorage.removeItem("atelier-candidature-ia-pref"); localStorage.removeItem("atelier-candidature-onb"); }catch(e){}
   location.reload();
 });
 
@@ -2092,7 +2215,8 @@ function reanalyzeAnnonce(fromText){
   state.annonce.entreprise = anEntreprise.value;
   state.annonce.url = anUrl.value;
   state.annonce.texte = anTexte.value;
-  state.annonce.keywords = extractKeywords(anTexte.value);
+  state.annonce.keywords = extractKeywords(anTexte.value.trim() ? anTexte.value : anPoste.value);
+  if(!state.annonce.keywords.length && !anTexte.value.trim() && anPoste.value.trim()) state.annonce.keywords = cibleKeywords(anPoste.value);
   if(typeof runEmetteurAnalysis === "function"){ runEmetteurAnalysis(); renderAnalyseCard(); }
   if(typeof autoProfilForAnnonce === "function"){ autoProfilForAnnonce(); }
   renderKeywordChips();
@@ -2171,10 +2295,11 @@ function atsAnalysis(){
   var found = [], missing = [];
   kws.forEach(function(k){
     if(hasTerm(full, k.term)){ found.push(k.term); return; }
-    var item = { term: k.term, kind: k.kind, count: k.count, action: "manual", detail: "", ids: [] };
+    var item = { term: k.term, kind: k.kind, count: k.count, action: "manual", detail: "", ids: [], inBase: false };
     var ex = excluded.filter(function(x){ return hasTerm(x.text, k.term); });
-    if(ex.length){ item.action = "include-exp"; item.ids = ex.map(function(x){ return x.e.id; }); item.detail = "Présent dans l'expérience « " + (ex[0].e.poste || ex[0].e.entreprise) + " », aujourd'hui hors de ce CV."; }
+    if(ex.length){ item.inBase = true; item.action = "include-exp"; item.ids = ex.map(function(x){ return x.e.id; }); item.detail = "Présent dans l'expérience « " + (ex[0].e.poste || ex[0].e.entreprise) + " », aujourd'hui hors de ce CV."; }
     else if(hasTerm(own, k.term)){
+      item.inBase = true;
       if(k.kind === "skill"){ item.action = "add-skill"; item.detail = "Présent ailleurs dans ta base (lettres, rubriques, annexe) mais pas dans ce CV."; }
       else { item.detail = "Mot fréquent de l'annonce, déjà évoqué dans ta base : reprends-le dans une réalisation si c'est pertinent."; }
     }
@@ -2185,10 +2310,12 @@ function atsAnalysis(){
   var p = state.profil;
   if(!(p.email || "").trim() || !(p.tel || "").trim()) notes.push({ action: "manual", text: "Renseigne ton email et ton téléphone : un CV sans coordonnées est écarté par beaucoup de filtres." });
   if(!(state.cv.resume || "").trim()) notes.push({ action: "auto-resume", text: "Ajoute une accroche de 2 phrases qui reprend les mots-clés de l'annonce." });
-  var poste = (state.annonce.poste || "").trim();
+  var poste = cleanPosteTitle(state.annonce.poste || "");
   if(poste && countTerm(norm([p.titre, state.cv.resume].join(" ")), norm(poste)) === 0 && !hasTerm(norm([p.titre, state.cv.resume].join(" ")), poste)) notes.push({ action: "manual", text: "L'intitulé visé (« " + poste + " ») n'apparaît ni dans ton titre ni dans l'accroche. Si c'est bien ton métier visé, reprends-le tel quel." });
   if(annonceLooksEnglish() && state.cv.lang !== "en") notes.push({ action: "manual", text: "L'annonce est en anglais : passe le CV en English (boutons « Langue du CV »)." });
-  return { pct: Math.round((found.length / kws.length) * 100), found: found, missing: missing, notes: notes, total: kws.length };
+  missing.sort(function(a, b){ return ((b.kind === "skill" ? 100 : 0) + (b.count || 0)) - ((a.kind === "skill" ? 100 : 0) + (a.count || 0)); });   // priorité : compétences, puis fréquence dans l'annonce
+  var inBase = missing.filter(function(m){ return m.inBase; }).length;
+  return { pct: Math.round((found.length / kws.length) * 100), potentiel: Math.round(((found.length + inBase) / kws.length) * 100), found: found, missing: missing, notes: notes, total: kws.length };
 }
 
 function computeATS(){
@@ -2215,10 +2342,13 @@ function renderATS(){
   panel.style.display = "block";
   scoreEl.textContent = a.pct + "%";
   var tier = atsTier(a.pct);
-  var labelMap = { success: "bonne couverture", caution: "couverture partielle", danger: "couverture faible" };
-  tierEl.innerHTML = '<span class="tier-pill ' + tier + '">' + labelMap[tier] + '</span>';
-  missingEl.textContent = a.missing.length
-    ? "Mots-clés absents du CV : " + a.missing.slice(0, 8).map(function(m){ return m.term; }).join(", ") + (a.missing.length > 8 ? "…" : "")
+  var ecart = a.pct >= 85 ? "écart faible" : a.pct >= 70 ? "écart modéré" : a.pct >= 40 ? "écart important" : "écart très important";
+  tierEl.innerHTML = '<span class="tier-pill ' + tier + '">' + ecart + '</span> ' + (a.potentiel > a.pct ? "Jusqu'à " + a.potentiel + " % en ajoutant ce que ta base contient déjà." : "");
+  var inBaseL = a.missing.filter(function(m){ return m.inBase; }), absentL = a.missing.filter(function(m){ return !m.inBase; });
+  var chipList = function(l){ return l.slice(0, 10).map(function(m){ return displayTerm(m.term); }).join(", ") + (l.length > 10 ? "…" : ""); };
+  missingEl.innerHTML = a.missing.length
+    ? (inBaseL.length ? '<strong>Dans ta base, pas sur ce CV</strong> (à ajouter, par ordre de priorité) : ' + esc(chipList(inBaseL)) + '.<br>' : '') +
+      (absentL.length ? '<strong>Absents de ta base</strong> : ' + esc(chipList(absentL)) + '. Si tu les maîtrises, ajoute-les à ta base ; sinon, ne les mets pas dans ton CV.' : '')
     : "Tous les mots-clés détectés apparaissent dans le CV.";
 
   var auto = a.missing.filter(function(m){ return m.action !== "manual"; });
@@ -2237,18 +2367,24 @@ function renderATS(){
     html += "</ul>";
   }
   if(manual.length || manualNotes.length){
-    html += '<p class="eyebrow" style="margin:10px 0 4px;">À toi de jouer</p><ul class="ats-list">';
+    html += '<p class="eyebrow" style="margin:10px 0 4px;">À toi de décider</p><ul class="ats-list">';
     manualNotes.forEach(function(n){ html += "<li>" + esc(n.text) + "</li>"; });
-    manual.forEach(function(m){ html += "<li><strong>" + esc(displayTerm(m.term)) + "</strong> : " + esc(m.detail) + "</li>"; });
+    manual.forEach(function(m){ html += "<li><strong>" + esc(displayTerm(m.term)) + "</strong> : " + esc(m.detail) + (m.kind === "skill" ? ' <button class="btn btn-ghost btn-sm" type="button" data-ats-own="' + esc(m.term) + '">Je le maîtrise : l\'ajouter</button>' : "") + "</li>"; });
     html += "</ul>";
   }
-  document.getElementById("ats-suggestions").innerHTML = html || '<p class="hint">Rien à améliorer côté mots-clés.</p>';
+  var sugEl = document.getElementById("ats-suggestions");
+  sugEl.innerHTML = html || '<p class="hint">Rien à améliorer côté mots-clés.</p>';
+  sugEl.querySelectorAll("[data-ats-own]").forEach(function(b){ b.addEventListener("click", function(){
+    var t = b.getAttribute("data-ats-own"), sk = addSkillRaw(t) || state.library.competences.find(function(c){ return norm(c.label) === norm(t); });
+    if(sk){ state.cv.pins = state.cv.pins || {}; state.cv.pins["skill:" + sk.id] = true; if(state.cv.hides) delete state.cv.hides["skill:" + sk.id]; logCorrection("skill:" + sk.id, "pin"); }
+    onBaseChanged(true); renderSkillChips(); renderSkillSuggestions(); renderCVPreview(); persist();
+  }); });
 
   var res = document.getElementById("ats-result");
   var far = a.pct < ATS_FAR_THRESHOLD && !canAuto;
   var txt = "";
   if(ATS_LAST_LOG){ txt += ATS_LAST_LOG.before + "% → " + a.pct + "% après optimisation. " + (ATS_LAST_LOG.done.length ? "Fait : " + ATS_LAST_LOG.done.join(" ; ") + "." : "Rien de plus à ajouter automatiquement."); }
-  if(far){ txt += (txt ? " " : "") + "Ce poste semble trop éloigné de ton profil actuel (" + a.missing.length + " mots-clés sur " + a.total + " non couverts). Le plan d'action liste ce qu'il faudrait faire évoluer pour l'atteindre."; }
+  if(far){ txt += (txt ? " " : "") + "Écart très important : " + a.missing.length + " mots-clés sur " + a.total + " ne sont pas couverts. Vérifie la liste « Absents de ta base » : si tu maîtrises certains de ces points, ajoute-les à ta base ; sinon, ce poste est éloigné de ton parcours actuel et le plan d'action détaille ce qu'il faudrait acquérir."; }
   res.textContent = txt;
   res.className = far ? "hint ats-far" : "hint";
 }
@@ -2903,9 +3039,15 @@ function renderSkillChips(){
   state.library.competences.forEach(function(c){
     var chip = document.createElement("span");
     chip.className = "chip";
-    chip.innerHTML = esc(c.label) + ' <button data-id="' + c.id + '" title="Retirer" aria-label="Retirer">' + icon("close") + '</button>';
+    var cur = c.cat && skillCats().some(function(x){ return x.key === c.cat; }) ? c.cat : "";
+    chip.innerHTML = esc(c.label) + ' <select class="skill-cat" data-skid="' + c.id + '" aria-label="Catégorie de ' + esc(c.label) + '" title="Catégorie dans le CV" style="font-size:11px;max-width:110px;"><option value="">Auto : ' + esc(skillCat({ label: c.label }).label) + '</option>' + skillCats().map(function(x){ return '<option value="' + esc(x.key) + '"' + (cur === x.key ? " selected" : "") + '>' + esc(x.label) + '</option>'; }).join("") + '</select> <button data-id="' + c.id + '" title="Retirer" aria-label="Retirer">' + icon("close") + '</button>';
     wrap.appendChild(chip);
   });
+  wrap.querySelectorAll("select.skill-cat").forEach(function(sel){ sel.addEventListener("change", function(){
+    var c = state.library.competences.find(function(x){ return x.id === sel.getAttribute("data-skid"); }); if(!c) return;
+    if(sel.value) c.cat = sel.value; else delete c.cat;
+    renderCVPreview(); persist();
+  }); });
   wrap.querySelectorAll("button").forEach(function(btn){
     btn.addEventListener("click", function(){
       var id = btn.getAttribute("data-id");
@@ -3071,6 +3213,8 @@ function renderCVPreview(){
   wrap.innerHTML = html || '<p class="empty-note">Importe un CV dans « Ma base » et remplis ton profil : le CV se construit ici.</p>';
   renderComposition();
   renderATS();
+  renderPrincipesCv();
+  scheduleCvLength();
 }
 
 // HTML du CV d'après l'état courant ("" si rien à montrer). Sert à l'aperçu et au CV anonymisé.
@@ -3093,7 +3237,6 @@ function cvHtml(){
   html += '</div>';
 
   if(cv.resume) html += '<h3 class="cv-h">' + L.profil + '</h3><p data-edit="resume::resume" contenteditable="true" spellcheck="false">' + esc(cv.resume) + '</p>';
-  else html += '<p class="gap-note"><sup class="gap-star">*</sup> Accroche à ajouter (voir « Adapter l\'accroche »).</p>';
   if(p.atouts.length) html += '<h3 class="cv-h">' + L.atouts + '</h3><div class="cv-skills">' + p.atouts.map(function(a){ return '<span class="chip cv-skill" style="background:var(--accent-soft);color:var(--accent-ink);">' + esc(a) + '</span>'; }).join("") + '</div>';
 
   var c = composeCv(), lib = state.library;
@@ -3131,7 +3274,7 @@ function cvHtml(){
       var x = byId(lib.certifications, id); if(!x) return "";
       return "<li>" + esc(x.label) + (x.organisme ? ", " + esc(x.organisme) : "") + (x.annee ? " (" + esc(x.annee) + ")" : "") + "</li>";
     }).join("") + '</ul>';
-  } else if(star("sec:cert")){ html += '<p class="gap-note">' + star("sec:cert") + ' Certifications : voir « À compléter ».</p>'; }
+  }
 
   if(c.skills.length){
     // compétences regroupées par catégorie, en texte simple (lisible par les outils de tri)
@@ -3193,7 +3336,10 @@ function anonymizedCvElement(maskEmployers, maskSchools){
 }
 
 function initCVModule(){
-  ["nom", "titre", "email", "tel", "ville", "lien", "langues"].forEach(function(f){
+  var titreEl = document.getElementById("cv-titre");
+  titreEl.value = state.cv.titre || state.profil.titre || "";
+  titreEl.addEventListener("input", function(){ state.cv.titre = titreEl.value; renderCVPreview(); refreshCVStatus(); persist(); });
+  ["nom", "email", "tel", "ville", "lien", "langues"].forEach(function(f){
     var el = document.getElementById("cv-" + f);
     el.value = state.profil[f] || "";
     el.addEventListener("input", function(){ state.profil[f] = el.value; renderCVPreview(); refreshCVStatus(); persist(); if(f === "nom" && typeof renderPersonBar === "function") renderPersonBar(); });
@@ -4684,11 +4830,13 @@ function applyProfilToDossier(id, force){
 }
 
 // Profil le plus proche d'une annonce (recouvrement mots-clés + intitulé).
-function bestProfilForAnnonce(){
-  if(!state.profils.length) return null;
-  var text = norm([state.annonce.poste, state.annonce.texte].join(" "));
+function bestProfilForAnnonce(){ return bestProfilForText([state.annonce.poste, state.annonce.texte].join(" ")); }
+function bestProfilForText(raw, onlyIds){
+  var list = onlyIds ? state.profils.filter(function(p){ return onlyIds(p); }) : state.profils;
+  if(!list.length) return null;
+  var text = norm(raw);
   var best = null, bs = 0;
-  state.profils.forEach(function(pr){
+  list.forEach(function(pr){
     var sc = 0;
     (pr.motsCles || []).forEach(function(k){ if(countTerm(text, norm(k)) > 0) sc += 1; });
     if(pr.titreVise && text.indexOf(norm(pr.titreVise)) !== -1) sc += 3;
@@ -4698,11 +4846,20 @@ function bestProfilForAnnonce(){
   return bs >= 2 ? best : null;
 }
 
+// Menu « CV à utiliser » d'une carte (entreprise ou offre) : le profil le plus proche est proposé, sinon celui choisi en haut de page.
+function cvProfilSelectHtml(id, text, fallbackId, spontaneeOnly){
+  if(!state.profils.length) return "";
+  var ok = function(p){ return !spontaneeOnly || (p.modes && p.modes.spontanee); };
+  var best = text ? bestProfilForText(text, ok) : null, cur = best ? best.id : fallbackId;
+  return '<label class="hint" style="display:flex;gap:6px;align-items:center;margin:0 0 8px;flex-wrap:wrap;">CV à envoyer : <select data-cvprof="' + esc(id) + '" style="max-width:100%;">' + state.profils.filter(ok).map(function(p){
+    return '<option value="' + p.id + '"' + (p.id === cur ? " selected" : "") + '>' + esc(p.nom) + (best && p.id === best.id ? " (proposé)" : "") + '</option>'; }).join("") + '</select></label>';
+}
 function renderProfilSelect(){
   var sel = document.getElementById("an-profil");
   if(!sel) return;
   sel.innerHTML = '<option value="">Aucun profil</option>' + state.profils.map(function(p){ return '<option value="' + p.id + '"' + (state.cv.profilId === p.id ? " selected" : "") + '>' + esc(p.nom) + ' : ' + esc(p.titreVise) + '</option>'; }).join("");
   document.getElementById("an-profil-field").style.display = state.profils.length ? "block" : "none";
+  renderCvOrientation();
 }
 document.getElementById("an-profil").addEventListener("change", function(){
   state.cv.profilManuel = true;
@@ -4740,6 +4897,97 @@ document.getElementById("btn-viser-metier").addEventListener("click", function()
   var pr = createProfil(dom, ev.level, { titreVise: title, nom: title });
   out.textContent = "Profil créé : « " + title + " » (" + PROFIL_LEVELS[ev.level].label.toLowerCase() + ").";
   inp.value = ""; pr._open = true; renderProfils(); refreshStatusDots();
+});
+
+/* ===================== ORIENTER LE CV : profil, poste visé, annonce ===================== */
+
+// Sans texte d'annonce, la cible (poste ou secteur écrit à la main) fournit ses propres mots-clés : les mots de l'intitulé.
+function cibleKeywords(poste){
+  var stop = { pour:1, dans:1, avec:1, chez:1, sans:1, tout:1, toute:1, plus:1, cdi:1, cdd:1, stage:1, alternance:1, freelance:1 };
+  var seen = {}, out = [];
+  norm(cleanPosteTitle(poste)).split(/[^a-z0-9+#]+/).forEach(function(w){ if(w.length >= 4 && !stop[w] && !seen[w]){ seen[w] = 1; out.push({ term: w, count: 2, kind: "skill" }); } });
+  return out;
+}
+// Retire « (H/F) », « F/H »… de l'intitulé d'une annonce pour en faire un titre de CV.
+function cleanPosteTitle(t){
+  return String(t || "").replace(/\s*\(?\s*(?<![A-Za-zÀ-ÿ])[HF]\s*[\/-]\s*[HF](?:\s*[\/-]\s*[XN])?(?![A-Za-zÀ-ÿ])\s*\)?/gi, " ").replace(/\s+[-–—]\s*(?:cdi|cdd|alternance|stage|freelance)\s*$/i, "").replace(/\s+/g, " ").trim();
+}
+function renderCvOrientation(){
+  var sel = document.getElementById("cv-orientation"); if(!sel) return;
+  sel.innerHTML = '<option value="">Aucun profil (CV général)</option>' + state.profils.map(function(p){ return '<option value="' + p.id + '"' + (state.cv.profilId === p.id ? " selected" : "") + '>' + esc(p.nom) + ' : ' + esc(p.titreVise) + '</option>'; }).join("");
+}
+// Recompose tout le CV pour la cible : profil, intitulé visé (titre), accroche, éléments retenus.
+function cvAdapter(){
+  var st = document.getElementById("cv-adapt-status"), poste = document.getElementById("cv-cible-poste").value.trim(), ent = document.getElementById("cv-cible-ent").value.trim();
+  var sel = document.getElementById("cv-orientation").value;
+  if(!poste && !sel && !(state.annonce.poste || "").trim()){ st.textContent = "Choisis un profil ou écris le poste ou le secteur visé."; return; }
+  if(poste){ anPoste.value = poste; }
+  if(ent){ anEntreprise.value = ent; }
+  if(document.getElementById("cv-reset-pins").checked){ state.cv.pins = {}; state.cv.hides = {}; state.cv.expOverrides = {}; }
+  state.cv.profilManuel = !!sel;
+  reanalyzeAnnonce();                                   // mots-clés de la cible ; choisit le profil le plus proche si aucun n'est imposé
+  var id = sel || state.cv.profilId || "";
+  if(id){ applyProfilToDossier(id, true); } else { state.cv.titre = ""; recomposerCV(); }
+  var cible = (anPoste.value || "").trim();
+  if(document.getElementById("cv-titre-annonce").checked && cible){ state.cv.titre = cleanPosteTitle(cible); }
+  if(!(state.cv.resume || "").trim() && state.cv.titre){ state.cv.resume = state.cv.titre + "."; document.getElementById("cv-resume").value = state.cv.resume; }
+  document.getElementById("btn-resume-auto").click();   // ajoute les mots-clés de la cible que ta base confirme
+  document.getElementById("cv-titre").value = state.cv.titre || state.profil.titre || "";
+  recomposerCV(); renderExpList(); renderFormList(); renderSkillChips(); renderSkillSuggestions(); renderCvOrientation(); renderCVPreview(); renderProfils(); refreshStatusDots(); persist();
+  var c = state.cv.compo, a = atsAnalysis();
+  st.textContent = "CV recomposé : " + c.exp.length + " expérience(s), " + c.skills.length + " compétence(s), " + c.forms.length + " formation(s)" + (a ? ", correspondance " + a.pct + " %" : "") + ".";
+}
+document.getElementById("btn-cv-adapter").addEventListener("click", cvAdapter);
+document.getElementById("cv-orientation").addEventListener("change", function(){ state.cv.profilManuel = true; if(this.value){ applyProfilToDossier(this.value, true); } else { state.cv.profilId = ""; state.cv.titre = ""; recomposerCV(); } syncDossierUI(); persist(); });
+
+// Longueur du CV et découpe en pages telles qu'à l'export : mêmes règles que le PDF (A4, marges de 32 pt, texte resserré jusqu'à 2 pages).
+var CV_LEN = [{ max: 2, cls: "len-green", txt: "longueur idéale" }, { max: 3, cls: "len-yellow", txt: "acceptable pour un parcours long" }, { max: 4, cls: "len-orange", txt: "trop long : retire des éléments" }, { max: 99, cls: "len-red", txt: "beaucoup trop long : à raccourcir" }];
+function cvPageLayout(){
+  var el = document.getElementById("cv-preview"); if(!el || !el.querySelector(".cv-name")) return null;
+  var availW = 595.28 - 64, availH = 841.89 - 64, clone = null, width = 680, pagePx = 0;
+  for(; width <= 800; width += 20){
+    if(clone) clone.remove();
+    clone = makePdfClone(el, width);
+    pagePx = availH * width / availW;
+    if(Math.ceil(clone.getBoundingClientRect().height / (pagePx * 0.97)) <= 2) break;
+  }
+  var top = clone.getBoundingClientRect().top, total = clone.getBoundingClientRect().height, brk = [];
+  clone.querySelectorAll(".cv-item, li, p, .cv-skills, .cv-sub").forEach(function(n){ brk.push(n.getBoundingClientRect().bottom - top); });
+  clone.remove();
+  var cuts = [], sy = 0;
+  while(total - sy > 2){
+    var end = Math.min(total, sy + pagePx);
+    if(end < total){ var cand = 0; brk.forEach(function(b){ if(b > sy + pagePx * 0.55 && b <= end) cand = b; }); if(cand) end = cand; cuts.push(end); }
+    sy = end;
+  }
+  return { pages: cuts.length + 1, cuts: cuts.map(function(c){ return c / total; }), squeezed: width > 680 };
+}
+function renderCvLength(){
+  var el = document.getElementById("cv-preview"), bar = document.getElementById("cv-length"); if(!el || !bar) return;
+  el.querySelectorAll(".page-cut").forEach(function(n){ n.remove(); });
+  if(!document.getElementById("panel-cv").classList.contains("active")){ return; }
+  var lay = cvPageLayout();
+  if(!lay){ bar.innerHTML = ""; return; }
+  var lv = CV_LEN.find(function(x){ return lay.pages <= x.max; });
+  bar.innerHTML = '<span class="len-pill ' + lv.cls + '">' + lay.pages + (lay.pages > 1 ? " pages" : " page") + '</span><span>' + lv.txt + (lay.pages === 1 ? " (1 page convient surtout aux parcours courts)" : "") + '. Les traits rouges montrent les coupures du PDF.</span>';
+  var h = el.scrollHeight;
+  lay.cuts.forEach(function(f, i){ var d = document.createElement("div"); d.className = "page-cut"; d.style.top = Math.round(f * h) + "px"; d.innerHTML = "<span>Page " + (i + 2) + "</span>"; el.appendChild(d); });
+}
+var scheduleCvLength = debounce(renderCvLength, 350);
+
+// Profil sur mesure : aucune condition, la personne décide du nom, du titre et des mots-clés.
+document.getElementById("btn-pf-create").addEventListener("click", function(){
+  var st = document.getElementById("pf-status"), ref = document.getElementById("pf-ref").value.trim(), titre = document.getElementById("pf-titre").value.trim() || ref;
+  var mots = document.getElementById("pf-mots").value.split(/[,;\n]/).map(function(x){ return x.trim(); }).filter(Boolean);
+  if(!ref){ st.textContent = "Donne un nom au profil."; return; }
+  if(state.profils.some(function(x){ return norm(x.nom) === norm(ref); })){ st.textContent = "Un profil porte déjà ce nom."; return; }
+  var dom = { key: "custom", label: ref, titres: [titre], naf: [], mots: mots };
+  var pr = createProfil(dom, "assise", { nom: ref, titreVise: titre, motsCles: mots, niveau: "assise" });
+  pr.modes = PROFIL_LEVELS.exerce.modes;
+  pr.accroche = profilAccroche(pr); pr._open = true; persist();
+  st.textContent = "Profil créé : « " + ref + " ». Règle son accroche et son CV type ci-dessous.";
+  ["pf-ref", "pf-titre", "pf-mots"].forEach(function(i){ document.getElementById(i).value = ""; });
+  renderProfils(); renderProfilSelect(); refreshStatusDots();
 });
 
 /* ===================== RECHERCHE D'ENTREPRISES (candidatures spontanées) ===================== */
@@ -4843,6 +5091,7 @@ function renderRechResults(){
     var b = document.createElement("div"); b.className = "exp-block";
     b.innerHTML = '<div class="exp-block-head"><strong>' + esc(nom) + '</strong><span class="hint">' + esc(r.ville) + (r.cp ? " (" + esc(r.cp) + ")" : "") + '</span></div>' +
       '<p class="hint" style="margin:0 0 8px;">' + esc(naf) + ' · effectif : ' + esc(r.effectif) + (r.employeur ? " · employeur" : "") + (r.creation ? " · créée en " + esc(r.creation) : "") + '</p>' +
+      cvProfilSelectHtml("s" + r.siren, "", r._profilId, true) +
       '<div class="toolbar-row"><button class="btn btn-primary btn-sm" type="button" data-spont="' + r.siren + '">Candidature spontanée</button>' +
       '<a class="btn btn-ghost btn-sm" target="_blank" rel="noopener noreferrer" href="https://duckduckgo.com/?q=' + encodeURIComponent(nom + " recrutement " + r.ville) + '">Chercher leur page recrutement</a>' +
       '<a class="btn btn-ghost btn-sm" target="_blank" rel="noopener noreferrer" href="' + esc(r.fiche) + '">Fiche entreprise</a>' +
@@ -4850,7 +5099,11 @@ function renderRechResults(){
     wrap.appendChild(b);
   });
   wrap.querySelectorAll("[data-spont]").forEach(function(btn){
-    btn.addEventListener("click", function(){ startSpontanee(state.rechercheResultats.find(function(r){ return r.siren === btn.getAttribute("data-spont"); })); });
+    btn.addEventListener("click", function(){
+      var res = state.rechercheResultats.find(function(r){ return r.siren === btn.getAttribute("data-spont"); }), sel = btn.closest(".exp-block").querySelector("[data-cvprof]");
+      if(sel && sel.value) res = Object.assign({}, res, { _profilId: sel.value });
+      startSpontanee(res);
+    });
   });
   wrap.querySelectorAll("[data-ecarter]").forEach(function(btn){
     btn.addEventListener("click", function(){ state.profil.ecartes = state.profil.ecartes || {}; state.profil.ecartes[btn.getAttribute("data-ecarter")] = true; persist(); renderRechResults(); });
@@ -4975,7 +5228,8 @@ function flSuggestions(){
   var made = {}; state.profils.forEach(function(p){ made[p.domaine] = true; });
   var doms = PROFIL_DOMAINES.filter(function(d){ return FL_OFFRES[d.key]; }).map(function(d){
     var ev = profilEvidence(d);
-    return { key: d.key, label: d.label, score: ev.score + (made[d.key] ? 3 : 0) };
+    var mine = state.profils.find(function(x){ return x.id === flState().profilId; });
+    return { key: d.key, label: d.label, score: ev.score + (made[d.key] ? 3 : 0) + (mine && mine.domaine === d.key ? 6 : 0) };
   }).filter(function(x){ return x.score >= 2; }).sort(function(a, b){ return b.score - a.score; }).slice(0, 3);
   var out = [];
   doms.forEach(function(d, i){
@@ -5007,21 +5261,129 @@ function renderFlSuggest(){
   });
 }
 
-function flState(){
+// Projets (un par client ou par cible) → propositions (chacune avec ses prestations, son tarif, ses plaquettes). flState() renvoie la proposition active.
+function flPropDef(nom){ return { id: uid(), nom: nom || "Proposition 1", profilId: "", services: [], offre: "", expIds: [], dispo: "", mode: "Télétravail ou sur site", zone: "", tarifType: "libre", tjm: "", showTjm: false }; }
+function flRoot(){
   var p = state.profil;
-  p.freelance = Object.assign({ services: [], offre: "", expIds: [], dispo: "", mode: "Télétravail ou sur site", zone: "", tjm: "", showTjm: false }, p.freelance);
-  if(!Array.isArray(p.freelance.services)) p.freelance.services = [];
-  if(!Array.isArray(p.freelance.expIds)) p.freelance.expIds = [];
-  return p.freelance;
+  if(!Array.isArray(p.freelanceProjets) || !p.freelanceProjets.length){
+    var prop = Object.assign(flPropDef("Proposition 1"), p.freelance || {});   // reprend l'ancienne offre unique (prestations, plaquettes, tarif)
+    prop.nom = "Proposition 1";
+    p.freelanceProjets = [{ id: uid(), nom: "Mon projet", cible: "", persona: "", dest: "pro", propositions: [prop] }];
+    p.freelanceActive = { projetId: p.freelanceProjets[0].id, propId: prop.id };
+    p.freelance = {};
+  }
+  var pj = p.freelanceProjets.find(function(x){ return x.id === (p.freelanceActive || {}).projetId; }) || p.freelanceProjets[0];
+  if(!Array.isArray(pj.propositions) || !pj.propositions.length) pj.propositions = [flPropDef("Proposition 1")];
+  var pr = pj.propositions.find(function(x){ return x.id === (p.freelanceActive || {}).propId; }) || pj.propositions[0];
+  p.freelanceActive = { projetId: pj.id, propId: pr.id };
+  return pj;
+}
+function flProjet(){ return flRoot(); }
+function flState(){
+  var pj = flRoot(), pr = pj.propositions.find(function(x){ return x.id === state.profil.freelanceActive.propId; }), d = flPropDef();
+  Object.keys(d).forEach(function(k){ if(pr[k] === undefined) pr[k] = d[k]; });
+  if(!Array.isArray(pr.services)) pr.services = [];
+  if(!Array.isArray(pr.expIds)) pr.expIds = [];
+  return pr;
+}
+// Titre professionnel de la proposition : celui de son profil (CV de départ), sinon celui de la candidature en cours.
+function flTitre(){
+  var pr = state.profils.find(function(x){ return x.id === flState().profilId; });
+  return ((pr && pr.titreVise) || state.cv.titre || state.profil.titre || "").trim();
+}
+// Tarif : types variés, avec ou sans montant.
+var FL_TARIFS = [
+  { k: "none",   label: "Ne pas indiquer de tarif",                 amount: false },
+  { k: "libre",  label: "Texte libre",                              amount: true,  fr: "{m}", ph: "ex. à partir de 450 € par jour" },
+  { k: "tjm",    label: "Taux journalier (TJM)",                    amount: true,  fr: "Tarif journalier : {m}", ph: "ex. 450 €" },
+  { k: "horaire",label: "Taux horaire",                             amount: true,  fr: "Taux horaire : {m}", ph: "ex. 60 €" },
+  { k: "apartir",label: "À partir de",                              amount: true,  fr: "À partir de {m}", ph: "ex. 450 € par jour, 900 € la mission" },
+  { k: "fourch", label: "Fourchette",                               amount: true,  fr: "Entre {m}", ph: "ex. 400 et 600 € par jour" },
+  { k: "forfait",label: "Forfait",                                  amount: true,  fr: "Forfait : {m}", ph: "ex. 1 500 € le site vitrine" },
+  { k: "abo",    label: "Abonnement mensuel",                       amount: true,  fr: "Abonnement : {m}", ph: "ex. 300 € par mois" },
+  { k: "essai",  label: "Mission d'essai",                          amount: true,  fr: "Mission d'essai : {m}", ph: "ex. 2 jours à tarif réduit" },
+  { k: "devis",  label: "Sur devis",                                amount: false, fr: "Tarif sur devis" },
+  { k: "devisg", label: "Devis gratuit et sans engagement",         amount: false, fr: "Devis gratuit et sans engagement" },
+  { k: "echange",label: "Premier échange offert, sans engagement",  amount: false, fr: "Premier échange offert, sans engagement" },
+  { k: "diag",   label: "Diagnostic offert",                        amount: false, fr: "Diagnostic de départ offert" },
+  { k: "gratuit",label: "« X » gratuit (à compléter)",              amount: true,  fr: "{m} : gratuit", ph: "ex. La première heure de conseil" },
+  { k: "sanseng",label: "Sans engagement",                          amount: false, fr: "Sans engagement" },
+  { k: "demande",label: "Tarif communiqué sur demande",             amount: false, fr: "Tarif communiqué sur demande" },
+  { k: "resultat",label: "Au résultat",                             amount: true,  fr: "Rémunération au résultat : {m}", ph: "ex. 10 % du chiffre d'affaires généré" }
+];
+function flTarifTexte(fl, en){
+  fl = fl || flState();
+  if(!fl.showTjm) return "";
+  var t = FL_TARIFS.find(function(x){ return x.k === fl.tarifType; });
+  if(!t || t.k === "none") return "";
+  var m = (fl.tjm || "").trim();
+  if(t.amount && !m) return "";
+  if(en && t.k !== "libre"){ var E = { tjm: "Daily rate: ", horaire: "Hourly rate: ", apartir: "From ", forfait: "Fixed price: ", devis: "Quote on request", devisg: "Free quote, no commitment", echange: "Free first call, no commitment", sanseng: "No commitment", demande: "Rates on request" }; if(E[t.k] !== undefined) return E[t.k] + (t.amount ? m : ""); }
+  return (t.fr || "{m}").replace("{m}", m);
 }
 
 var flCibles = {};      // cibles cochées {cle:true}
 var flPlace = null, flLast = null;
 state.flResultats = [];
 
+function renderFlProjets(){
+  var root = state.profil, pj = flProjet(), fl = flState();
+  var sel = document.getElementById("fl-projet-sel"); if(!sel) return;
+  sel.innerHTML = root.freelanceProjets.map(function(x){ return '<option value="' + x.id + '"' + (x.id === pj.id ? " selected" : "") + '>' + esc(x.nom) + '</option>'; }).join("");
+  [["fl-projet-nom", pj.nom], ["fl-projet-cible", pj.cible], ["fl-projet-persona", pj.persona], ["fl-prop-nom", fl.nom]].forEach(function(x){ var el = document.getElementById(x[0]); if(document.activeElement !== el) el.value = x[1] || ""; });
+  document.getElementById("fl-projet-dest").value = pj.dest || "pro";
+  document.getElementById("btn-fl-projet-del").disabled = root.freelanceProjets.length <= 1;
+  document.getElementById("fl-prop-sel").innerHTML = pj.propositions.map(function(x){ return '<option value="' + x.id + '"' + (x.id === fl.id ? " selected" : "") + '>' + esc(x.nom) + '</option>'; }).join("");
+  document.getElementById("btn-fl-prop-del").disabled = pj.propositions.length <= 1;
+  document.getElementById("fl-prop-profil").innerHTML = '<option value="">Sans CV (proposition libre)</option>' + state.profils.map(function(x){ return '<option value="' + x.id + '"' + (x.id === fl.profilId ? " selected" : "") + '>' + esc(x.nom) + ' : ' + esc(x.titreVise) + '</option>'; }).join("");
+  var ts = document.getElementById("fl-tarif-type");
+  ts.innerHTML = FL_TARIFS.map(function(t){ return '<option value="' + t.k + '"' + (t.k === fl.tarifType ? " selected" : "") + '>' + esc(t.label) + '</option>'; }).join("");
+  var tt = FL_TARIFS.find(function(t){ return t.k === fl.tarifType; }) || FL_TARIFS[1], tj = document.getElementById("fl-tjm");
+  tj.style.display = tt.amount ? "" : "none"; tj.placeholder = tt.ph || "";
+  document.getElementById("fl-tarif-preview").textContent = flTarifTexte(Object.assign({}, fl, { showTjm: true })) ? "Rendu : « " + flTarifTexte(Object.assign({}, fl, { showTjm: true })) + " »" : "";
+}
+function flSwitchProjet(id, propId){
+  var root = state.profil, pj = root.freelanceProjets.find(function(x){ return x.id === id; }) || root.freelanceProjets[0];
+  root.freelanceActive = { projetId: pj.id, propId: propId || (pj.propositions[0] || {}).id };
+  pqProp = null; persist(); renderFreelance();
+}
+function flNewPropositionIn(pj, nom, profilId){
+  var n = flPropDef(nom || "Proposition " + (pj.propositions.length + 1)); n.profilId = profilId || ""; pj.propositions.push(n); return n;
+}
+document.getElementById("fl-projet-sel").addEventListener("change", function(){ flSwitchProjet(this.value); });
+document.getElementById("fl-prop-sel").addEventListener("change", function(){ flSwitchProjet(flProjet().id, this.value); });
+[["fl-projet-nom", "nom"], ["fl-projet-cible", "cible"], ["fl-projet-persona", "persona"]].forEach(function(x){ document.getElementById(x[0]).addEventListener("input", function(){ flProjet()[x[1]] = this.value; persist(); if(x[1] === "nom"){ var o = document.querySelector('#fl-projet-sel option:checked'); if(o) o.textContent = this.value; } }); });
+document.getElementById("fl-projet-dest").addEventListener("change", function(){ flProjet().dest = this.value; pqProp = null; persist(); });
+document.getElementById("fl-prop-nom").addEventListener("input", function(){ flState().nom = this.value; persist(); var o = document.querySelector('#fl-prop-sel option:checked'); if(o) o.textContent = this.value; });
+document.getElementById("fl-prop-profil").addEventListener("change", function(){ flState().profilId = this.value; pqProp = null; persist(); renderFreelance(); });
+document.getElementById("btn-fl-projet-add").addEventListener("click", function(){
+  var root = state.profil, n = { id: uid(), nom: "Projet " + (root.freelanceProjets.length + 1), cible: "", persona: "", dest: "pro", propositions: [] };
+  root.freelanceProjets.push(n); var pr = flNewPropositionIn(n, "Proposition 1", ""); flSwitchProjet(n.id, pr.id);
+});
+document.getElementById("btn-fl-projet-del").addEventListener("click", function(){
+  var root = state.profil, pj = flProjet();
+  if(root.freelanceProjets.length <= 1) return;
+  if(!confirm("Supprimer le projet « " + pj.nom + " » avec ses propositions et ses plaquettes ?")) return;
+  root.freelanceProjets = root.freelanceProjets.filter(function(x){ return x.id !== pj.id; }); flSwitchProjet(root.freelanceProjets[0].id);
+});
+document.getElementById("btn-fl-prop-add").addEventListener("click", function(){ var pj = flProjet(), n = flNewPropositionIn(pj, null, document.getElementById("fl-prop-profil").value); flSwitchProjet(pj.id, n.id); });
+document.getElementById("btn-fl-prop-dup").addEventListener("click", function(){
+  var pj = flProjet(), c = JSON.parse(JSON.stringify(flState()));
+  c.id = uid(); c.nom = c.nom + " (copie)"; (c.plaquettes || []).forEach(function(pl){ pl.id = uid(); pl.envois = []; }); c.plaquetteId = (c.plaquettes && c.plaquettes[0]) ? c.plaquettes[0].id : "";
+  pj.propositions.push(c); flSwitchProjet(pj.id, c.id);
+});
+document.getElementById("btn-fl-prop-del").addEventListener("click", function(){
+  var pj = flProjet(), fl = flState();
+  if(pj.propositions.length <= 1) return;
+  if(!confirm("Supprimer la proposition « " + fl.nom + " » et ses plaquettes ?")) return;
+  pj.propositions = pj.propositions.filter(function(x){ return x.id !== fl.id; }); flSwitchProjet(pj.id, pj.propositions[0].id);
+});
+document.getElementById("fl-tarif-type").addEventListener("change", function(){ var fl = flState(); fl.tarifType = this.value; if(this.value !== "none") fl.showTjm = true; persist(); renderFreelance(); });
+
 function renderFreelance(){
   var fl = flState();
   if(!document.getElementById("fl-services")) return;
+  renderFlProjets();
   // services
   var sw = document.getElementById("fl-services"); sw.innerHTML = "";
   if(!fl.services.length) sw.innerHTML = '<p class="empty-note">Ajoute les prestations que tu proposes (ex. « Conception d\'applications web », « Formation à l\'audiovisuel »), ou colle un texte plus bas.</p>';
@@ -5050,13 +5412,17 @@ function renderFreelance(){
     lab.innerHTML = '<input type="checkbox" data-fl-ref="' + e.id + '"' + (on ? " checked" : "") + '> <span><strong>' + esc(e.poste || e.entreprise) + '</strong>' + (e.entreprise && e.poste ? ", " + esc(e.entreprise) : "") + (e.dates ? " (" + esc(e.dates) + ")" : "") + '</span>';
     rw.appendChild(lab);
   });
+  var rank = flRefsRanking(), top = rank.filter(function(x){ return x.le.net > -LEARN_MIN; }).slice(0, reglesState().limites.refs).map(function(x){ return x.e.id; });
   rw.querySelectorAll("[data-fl-ref]").forEach(function(cb){
+    var id = cb.getAttribute("data-fl-ref");
+    if(top.indexOf(id) !== -1){ var sp = document.createElement("span"); sp.className = "hint"; sp.textContent = " · suggérée pour cette cible"; cb.parentNode.appendChild(sp); }
     cb.addEventListener("change", function(){
-      var id = cb.getAttribute("data-fl-ref");
       fl.expIds = fl.expIds.filter(function(x){ return x !== id; }); if(cb.checked) fl.expIds.push(id);
+      logCorrectionCtx("ref:" + id, cb.checked ? "pin" : "hide", fl.id, flTargetTerms());
       persist();
     });
   });
+  var ra = document.getElementById("btn-fl-refs-auto"); if(ra) ra.disabled = !top.length;
   // profil + cibles conseillées
   var ps = document.getElementById("fl-profil"), cur = ps.value;
   ps.innerHTML = '<option value="">Aucun profil précis</option>' + state.profils.map(function(p){ return '<option value="' + p.id + '">' + esc(p.nom) + '</option>'; }).join("");
@@ -5085,13 +5451,17 @@ document.getElementById("fl-profil").addEventListener("change", function(){ flCi
 
 // saisies simples
 [["fl-dispo","dispo"],["fl-zone","zone"],["fl-tjm","tjm"],["fl-offre","offre"]].forEach(function(pair){
-  document.getElementById(pair[0]).addEventListener("input", function(){ flState()[pair[1]] = this.value; persist(); });
+  document.getElementById(pair[0]).addEventListener("input", function(){ flState()[pair[1]] = this.value; persist(); if(pair[1] === "tjm"){ var pv = document.getElementById("fl-tarif-preview"), f = Object.assign({}, flState(), { showTjm: true }); pv.textContent = flTarifTexte(f) ? "Rendu : « " + flTarifTexte(f) + " »" : ""; } });
 });
 document.getElementById("fl-mode").addEventListener("change", function(){ flState().mode = this.value; persist(); });
-document.getElementById("fl-showtjm").addEventListener("change", function(){ flState().showTjm = this.checked; persist(); });
+document.getElementById("fl-showtjm").addEventListener("change", function(){ flState().showTjm = this.checked; persist(); renderFlProjets(); });
+document.getElementById("btn-fl-refs-auto").addEventListener("click", function(){
+  var fl = flState(), top = flRefsRanking().filter(function(x){ return x.le.net > -LEARN_MIN; }).slice(0, reglesState().limites.refs).map(function(x){ return x.e.id; });
+  fl.expIds = top; persist(); renderFreelance();
+});
 document.getElementById("btn-fl-add").addEventListener("click", function(){ flState().services.push({ id: uid(), titre: "", description: "" }); persist(); renderFreelance(); });
 document.getElementById("btn-fl-offre-gen").addEventListener("click", function(){
-  var fl = flState(), t = (state.cv.titre || state.profil.titre || "").trim();
+  var fl = flState(), t = flTitre();
   if(t && t === t.toUpperCase()) t = t.toLowerCase();
   var names = fl.services.map(function(s){ return s.titre; }).filter(Boolean);
   fl.offre = (t ? "Je suis " + lowerFirst(t) + ", en freelance. " : "Je travaille en freelance. ") + (names.length ? "Je propose : " + names.join(" ; ") + "." : "");
@@ -5227,7 +5597,7 @@ function generateOffreServiceParagraphs(){
   var l = state.lettre, an = state.annonce, fl = flState(), en = l.lang === "en";
   var cible = FL_CIBLES[an.cible] || FL_CIBLES.conseil;
   var nom = (an.entreprise || "").trim();
-  var titre = (state.cv.titre || state.profil.titre || "").trim();
+  var titre = flTitre();
   if(titre && titre === titre.toUpperCase()) titre = titre.toLowerCase();
   var svcs = fl.services.filter(function(s){ return (s.titre || "").trim(); });
   var paras = [en ? "Dear Sir or Madam," : "Madame, Monsieur,"];
@@ -5243,11 +5613,7 @@ function generateOffreServiceParagraphs(){
   }
   // références : expériences cochées, sinon les deux plus proches des prestations
   var refs = state.library.experiences.filter(function(e){ return fl.expIds.indexOf(e.id) !== -1; });
-  if(!refs.length){
-    var kw = svcs.map(function(s){ return { term: s.titre, count: 1, kind: "skill" }; });
-    refs = state.library.experiences.filter(function(e){ return e.poste || e.entreprise; }).map(function(e, i){ return { e: e, i: i, sc: scoreAgainstKeywords([e.poste, e.entreprise, expDetails(e)].join(" "), kw) }; })
-      .sort(function(a, b){ return (b.sc - a.sc) || (a.i - b.i); }).slice(0, 2).map(function(x){ return x.e; });
-  }
+  if(!refs.length){ refs = flRefsRanking().slice(0, 2).map(function(x){ return x.e; }); }   // selon la cible, le persona, les prestations et les règles
   refs.slice(0, 3).forEach(function(e, i){
     var facts = expDetails(e).split("\n").map(trimEnd).filter(Boolean).slice(0, 2).map(lowerFirst);
     var s = en
@@ -5259,7 +5625,7 @@ function generateOffreServiceParagraphs(){
   var mod = [];
   if((fl.dispo || "").trim()) mod.push((en ? "Availability: " : "Disponibilité : ") + fl.dispo.trim());
   if((fl.mode || "").trim()) mod.push((en ? "Working mode: " : "Modalités : ") + fl.mode.trim().toLowerCase() + ((fl.zone || "").trim() ? (en ? ", " : ", ") + fl.zone.trim() : ""));
-  if(fl.showTjm && (fl.tjm || "").trim()) mod.push((en ? "Daily rate: " : "Tarif indicatif : ") + fl.tjm.trim());
+  if(flTarifTexte(fl, en)) mod.push(flTarifTexte(fl, en));
   if(mod.length) paras.push(mod.join(". ") + ".");
   paras.push(en
     ? "I can send my CV and detailed references, and I am available for a short call whenever suits you."
@@ -5324,6 +5690,8 @@ document.getElementById("off-lieu").addEventListener("input", function(){ offPla
 
 function offRun(){
   var st = document.getElementById("off-status");
+  var src = document.getElementById("off-source").value;
+  if(src === "jobspipe") return offRunJobspipe();
   if(!offPlace){ st.textContent = document.getElementById("off-lieu").value.trim() ? "Choisis la commune avec « Chercher le lieu »." : "Indique un lieu : les offres d'alternance se cherchent autour d'une commune."; return; }
   var btn = document.getElementById("btn-off-go"); btn.disabled = true; st.textContent = "Recherche en cours…";
   flFetch("/api/alternance?lat=" + encodeURIComponent(offPlace.lat) + "&lon=" + encodeURIComponent(offPlace.lon) + "&radius=" + encodeURIComponent(document.getElementById("off-dist").value)).then(function(d){
@@ -5348,6 +5716,31 @@ function offRun(){
 }
 document.getElementById("btn-off-go").addEventListener("click", function(){ offRun(); });
 
+// Source « tous contrats » : JobsPipe (/api/jobspipe), phase de test. Le titre du profil sert de mots-clés (séparés par des virgules).
+function offRunJobspipe(){
+  var st = document.getElementById("off-status"), q = document.getElementById("off-q").value.trim();
+  if(q.length < 2){ st.textContent = "Indique au moins un mot-clé (séparés par des virgules) : ils filtrent le titre des offres."; return; }
+  var btn = document.getElementById("btn-off-go"), ville = offPlace ? offPlace.label : document.getElementById("off-lieu").value.trim();
+  btn.disabled = true; st.textContent = "Recherche en cours…";
+  flFetch("/api/jobspipe?q=" + encodeURIComponent(q) + "&ville=" + encodeURIComponent(ville) + "&jours=30").then(function(d){
+    btn.disabled = false;
+    if(!d.ok){
+      st.textContent = {
+        not_configured: "JobsPipe n'est pas activé sur ce site (variable PIPE_KEY absente ou source coupée).",
+        auth: "JobsPipe refuse la clé du site : vérifie PIPE_KEY.", credits: "Les crédits JobsPipe du site sont épuisés.",
+        rate: "Trop de recherches d'un coup : réessaie dans une minute.", query_required: "Indique un mot-clé."
+      }[d.reason] || ("La recherche n'a pas abouti (" + (d.reason || "erreur") + ").");
+      return;
+    }
+    state.offresResultats = d.results; state.offresRecruteurs = []; offLast = null;
+    st.textContent = d.results.length + " offre(s) sur 30 jours pour « " + q + " »" + (ville ? " à " + ville : " en France") + " (JobsPipe, 7 offres par recherche)" + (d.creditsRestants !== null ? ", crédits restants du site : " + d.creditsRestants : "") + ".";
+    renderOffResults(); refreshStatusDots();
+  }, function(){ btn.disabled = false; st.textContent = rechOffline(); });
+}
+var OFF_SOURCES = { "la-bonne-alternance": { nom: "La bonne alternance", attrib: "Offres issues de La bonne alternance (labonnealternance.apprentissage.beta.gouv.fr, DGEFP)." },
+  "jobspipe": { nom: "l'annonce d'origine", attrib: "Offres issues de JobsPipe (jobspipe.dev), qui les reprend des sites d'emploi et des pages carrières des entreprises ; les annonces appartiennent aux employeurs et peuvent être inexactes ou périmées." } };
+document.getElementById("off-source").addEventListener("change", function(){ state.offresResultats = []; state.offresRecruteurs = []; document.getElementById("off-status").textContent = ""; renderOffResults(); });
+
 // Entreprises à fort potentiel d'embauche (pas d'offre publiée) : candidature spontanée.
 function renderOffRecruiters(){
   var w = document.getElementById("off-recruiters"), l = state.offresRecruteurs || [];
@@ -5356,11 +5749,13 @@ function renderOffRecruiters(){
   l.slice(0, 30).forEach(function(r, i){
     var d = document.createElement("div"); d.className = "exp-block";
     d.innerHTML = '<div class="exp-block-head"><strong>' + esc(r.nom) + '</strong></div><p class="hint" style="margin:0 0 8px;">' + esc([r.ville, r.nafLabel, r.taille && r.taille !== "Non diffusé" ? r.taille : ""].filter(Boolean).join(" · ")) + '</p>' +
+      cvProfilSelectHtml("r" + i, "", document.getElementById("off-profil").value, true) +
       '<div class="toolbar-row"><button class="btn btn-primary btn-sm" type="button" data-off-rec="' + i + '">Candidature spontanée</button>' + (r.url ? '<a class="btn btn-ghost btn-sm" target="_blank" rel="noopener noreferrer" href="' + esc(r.url) + '">Voir sur La bonne alternance</a>' : "") + '</div>';
     w.appendChild(d);
   });
   w.querySelectorAll("[data-off-rec]").forEach(function(b){ b.addEventListener("click", function(){
-    var r = state.offresRecruteurs[+b.getAttribute("data-off-rec")], pr = offCurrentProfil(), st = document.getElementById("off-status");
+    var r = state.offresRecruteurs[+b.getAttribute("data-off-rec")], sel = b.closest(".exp-block").querySelector("[data-cvprof]"), st = document.getElementById("off-status");
+    var pr = state.profils.find(function(x){ return x.id === (sel && sel.value); }) || offCurrentProfil();
     if(!pr){ st.textContent = "Crée d'abord un profil de recherche (onglet Mes profils) pour préparer une candidature spontanée."; return; }
     startSpontanee({ _profilId: pr.id, nom: r.nom, naf: r.nafCode, nafLabel: r.nafLabel, fiche: r.url || "", ville: r.ville, cp: r.cp });
   }); });
@@ -5380,6 +5775,7 @@ function renderOffResults(){
   var list = state.offresResultats.filter(function(o){ return !ec[o.id]; });
   document.getElementById("off-more").style.display = "none";
   document.getElementById("off-attrib").style.display = (state.offresResultats.length || (state.offresRecruteurs || []).length) ? "block" : "none";
+  document.getElementById("off-attrib-txt").textContent = (OFF_SOURCES[(state.offresResultats[0] || {}).source] || OFF_SOURCES["la-bonne-alternance"]).attrib;
   renderOffRecruiters();
   if(!list.length){ wrap.innerHTML = ""; return; }
   wrap.innerHTML = "";
@@ -5390,17 +5786,18 @@ function renderOffResults(){
       '<p class="hint" style="margin:0 0 6px;">' + esc(o.entreprise || "Entreprise non communiquée") + ' · ' + esc(o.lieu) + ' · ' + esc(o.contrat) + (o.salaire ? ' · ' + esc(o.salaire) : '') + (o.experience ? ' · ' + esc(o.experience) : '') + (o.date ? ' · publiée le ' + esc(o.date) : '') + '</p>' +
       '<p style="font-size:13px;color:var(--ink-600);line-height:1.5;margin:0 0 8px;">' + esc(o.description.replace(/\s+/g, " ").slice(0, 260)) + (o.description.length > 260 ? "…" : "") + '</p>' +
       (m.missing.length ? '<p class="hint" style="margin:0 0 8px;">Mots-clés de l\'offre absents de ta base : ' + esc(m.missing.slice(0, 6).join(", ")) + '.</p>' : '') +
+      cvProfilSelectHtml("o" + o.id, o.intitule + " " + o.description, document.getElementById("off-profil").value, false) +
       '<div class="toolbar-row"><button class="btn btn-primary btn-sm" type="button" data-off-use="' + esc(o.id) + '">Candidater avec cette offre</button>' +
-      '<a class="btn btn-ghost btn-sm" target="_blank" rel="noopener noreferrer" href="' + esc(o.url) + '">Voir sur La bonne alternance</a>' +
+      '<a class="btn btn-ghost btn-sm" target="_blank" rel="noopener noreferrer" href="' + esc(o.url) + '">Voir ' + (o.source === "jobspipe" ? "l\'annonce d\'origine" : "sur La bonne alternance") + '</a>' +
       '<button class="btn btn-ghost btn-sm" type="button" data-off-skip="' + esc(o.id) + '">Écarter</button></div>';
     wrap.appendChild(d);
   });
-  wrap.querySelectorAll("[data-off-use]").forEach(function(b){ b.addEventListener("click", function(){ startFromOffre(state.offresResultats.find(function(o){ return o.id === b.getAttribute("data-off-use"); })); }); });
+  wrap.querySelectorAll("[data-off-use]").forEach(function(b){ b.addEventListener("click", function(){ var sel = b.closest(".exp-block").querySelector("[data-cvprof]"); startFromOffre(state.offresResultats.find(function(o){ return o.id === b.getAttribute("data-off-use"); }), sel && sel.value); }); });
   wrap.querySelectorAll("[data-off-skip]").forEach(function(b){ b.addEventListener("click", function(){ state.profil.offresEcartees = state.profil.offresEcartees || {}; state.profil.offresEcartees[b.getAttribute("data-off-skip")] = true; persist(); renderOffResults(); }); });
 }
 
 // Nouvelle candidature pré-remplie avec l'offre (poste, entreprise, texte, lieu, contrat, salaire, lien).
-function startFromOffre(o){
+function startFromOffre(o, profilId){
   if(!o) return;
   persist();
   document.getElementById("btn-new-dossier").click();
@@ -5408,8 +5805,10 @@ function startFromOffre(o){
   state.annonce.meta = { lieu: o.lieu, contrat: o.contrat, salaire: o.salaire, date: o.date, secteur: "" };
   state.annonce.source = o.source || "france-travail";   // les offres d'API ne partent jamais vers l'IA
   reanalyzeAnnonce();
-  var pr = offCurrentProfil();
-  if(pr){ state.cv.profilId = pr.id; state.cv.profilManuel = true; applyProfilToDossier(pr.id, false); }
+  var pr = state.profils.find(function(x){ return x.id === profilId; }) || offCurrentProfil();
+  if(pr){ state.cv.profilId = pr.id; state.cv.profilManuel = true; applyProfilToDossier(pr.id, true); }
+  var cvPoste = cleanPosteTitle(o.intitule); if(cvPoste) state.cv.titre = cvPoste;   // le titre du CV reprend le poste de l'offre
+  recomposerCV();
   syncDossierUI(); persist();
   switchTab("cv");
 }
@@ -5422,12 +5821,45 @@ var SKILL_CATS = [
   { key:"relationnel",label:"Savoir-être",             re:/(management|leadership|communication|n[ée]gociation|relation|animation|p[ée]dagogie|autonomie|rigueur|organisation|esprit|travail d['’]équipe|polyvalence|adaptabilit[ée]|cr[ée]ativit[ée]|écoute|sens)/i },
   { key:"tech",       label:"Savoir-faire techniques", re:/(javascript|typescript|python|php|java\b|react|node|html|css|sql|api|git|docker|llm|rag|mcp|agents?|\bia\b|intelligence artificielle|n8n|automatisation|prompt|cloud|linux|d[ée]veloppement|architecture|base de donn[ée]es|seo|sea|analytics|data|blockchain|web3|supabase|neon|vercel|cloudflare|github|montage|r[ée]alisation|photographie|audiovisuel)/i }
 ];
-function skillCat(c){
-  if(c.cat){ var f = SKILL_CATS.find(function(x){ return x.key === c.cat; }); if(f) return f; }
-  var l = c.label || "";
-  for(var i = 0; i < SKILL_CATS.length; i++){ if(SKILL_CATS[i].re.test(l)) return SKILL_CATS[i]; }
-  return { key:"autres", label:"Autres compétences" };
+// Catégories : celles proposées (renommables) + celles de la personne (`profil.skillCats`).
+function skillCats(){
+  var P = state.profil; if(!Array.isArray(P.skillCats)) P.skillCats = []; if(!P.skillCatLabels) P.skillCatLabels = {};
+  return SKILL_CATS.map(function(c){ return { key: c.key, label: P.skillCatLabels[c.key] || c.label, re: c.re, builtin: true }; })
+    .concat(P.skillCats.map(function(c){ return { key: c.key, label: c.label }; }))
+    .concat([{ key: "autres", label: P.skillCatLabels.autres || "Autres compétences", builtin: true, other: true }]);
 }
+function skillCat(c){
+  var cats = skillCats();
+  if(c.cat){ var f = cats.find(function(x){ return x.key === c.cat; }); if(f) return f; }
+  var l = c.label || "";
+  for(var i = 0; i < cats.length; i++){ if(cats[i].re && cats[i].re.test(l)) return cats[i]; }
+  return cats[cats.length - 1];
+}
+function renderSkillCatsEditor(){
+  var box = document.getElementById("skill-cats-editor"); if(!box) return;
+  var P = state.profil;
+  box.innerHTML = skillCats().map(function(c){
+    return '<div style="display:flex;gap:8px;align-items:center;margin-bottom:6px;"><input type="text" maxlength="40" data-skcat="' + esc(c.key) + '" value="' + esc(c.label) + '" aria-label="Nom de la catégorie">' +
+      (c.builtin ? '<span class="hint">proposée</span>' : '<button class="btn btn-ghost btn-sm" type="button" data-skcat-del="' + esc(c.key) + '">Supprimer</button>') + '</div>';
+  }).join("");
+  box.querySelectorAll("[data-skcat]").forEach(function(el){ el.addEventListener("input", function(){
+    var k = el.getAttribute("data-skcat"), v = el.value.trim(), cu = P.skillCats.find(function(x){ return x.key === k; });
+    if(cu){ cu.label = v || cu.label; } else { P.skillCatLabels[k] = v; if(!v) delete P.skillCatLabels[k]; }
+    renderCVPreview(); persist();
+  }); el.addEventListener("change", function(){ renderSkillChips(); });
+  });
+  box.querySelectorAll("[data-skcat-del]").forEach(function(b){ b.addEventListener("click", function(){
+    var k = b.getAttribute("data-skcat-del"); P.skillCats = P.skillCats.filter(function(x){ return x.key !== k; });
+    state.library.competences.forEach(function(c){ if(c.cat === k) delete c.cat; });   // retour au classement automatique
+    renderSkillCatsEditor(); renderSkillChips(); renderCVPreview(); persist();
+  }); });
+}
+document.getElementById("btn-skill-cat-add").addEventListener("click", function(){
+  var inp = document.getElementById("skill-cat-new"), v = inp.value.trim(); if(!v) return;
+  if(skillCats().some(function(c){ return norm(c.label) === norm(v); })){ inp.value = ""; return; }
+  state.profil.skillCats.push({ key: "u" + uid(), label: v }); inp.value = "";
+  renderSkillCatsEditor(); renderSkillChips(); persist();
+});
 
 function bulletWords(s){ return norm(s).replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter(function(w){ return w.length > 2; }); }
 function similarText(a, b){
@@ -5552,7 +5984,7 @@ function baseTree(){
     { key:"form", label:"Formations", items: lib.formations.filter(function(f){ return f.diplome || f.etablissement; }).map(function(f){ return { label: f.diplome + (f.etablissement ? " · " + f.etablissement : ""), text: [f.diplome, f.etablissement, f.details].join(" "), dates: f.dates }; }) },
     { key:"cert", label:"Certifications", items: lib.certifications.filter(function(c){ return c.label; }).map(function(c){ return { label: c.label + (c.annee ? " (" + c.annee + ")" : ""), text: c.label + " " + (c.organisme || "") }; }) }
   ];
-  SKILL_CATS.concat([{ key:"autres", label:"Autres compétences" }]).forEach(function(cat){
+  skillCats().forEach(function(cat){
     var items = lib.competences.filter(function(c){ return skillCat(c).key === cat.key; }).map(function(c){ return { label: c.label, text: c.label }; });
     if(items.length) branches.push({ key:"skill-" + cat.key, label: cat.label, items: items });
   });
@@ -5630,16 +6062,30 @@ function compoDecision(key, auto){
 function composeCv(){
   var cv = state.cv, lib = state.library, K = compoKeywords(), kws = K.all;
   cv.pins = cv.pins || {}; cv.hides = cv.hides || {};
-  var score = function(text){ return scoreAgainstKeywords(text, kws); };
-  var out = { exp: [], bullets: {}, skills: [], forms: [], certs: [], secs: [], auto: {}, gaps: [], K: K.has };
+  var R = reglesState(), W = R.poids, LIM = R.limites, ctx = ruleCtx(), ctxId = cv.profilId || "", ctxTerms = ruleTargetTerms();
+  var learned = {};
+  var score = function(text){ return scoreAgainstKeywords(text, kws) + ruleCtxScore(text, ctx); };   // pertinence : mots de la cible + contexte de la cible
+  // score d'ordre : pondérations modifiables (pertinence, contexte, chiffres, récence) + apprentissage des corrections
+  var order = function(text, key, dr){
+    var k = scoreAgainstKeywords(text, kws), c = ruleCtxScore(text, ctx), le = learnEffect(key, ctxId, ctxTerms);
+    if(le.pin || le.hide) learned[key] = le;
+    return { s: k + c + (le.net >= LEARN_MIN ? 1 : 0), o: W.pertinence * k + W.contexte * c + (/\d/.test(text) ? W.chiffres : 0) + (dr ? W.recence * recBucket(dr) : 0) + W.appris * le.score, le: le };
+  };
+  var out = { exp: [], bullets: {}, skills: [], forms: [], certs: [], secs: [], auto: {}, gaps: [], K: K.has, learned: learned };
 
   // expériences : pertinence, puis récence ; les 5 premières sont retenues d'office
   var exps = lib.experiences.filter(function(e){ return e.poste || e.entreprise; }).map(function(e, i){
-    return { e: e, i: i, s: score([e.poste, e.entreprise, expDetails(e)].join(" ")), r: dateRank(e.dates) };
+    var o = order([e.poste, e.entreprise, expDetails(e)].join(" "), "exp:" + e.id, e.dates);
+    return { e: e, i: i, s: o.s, o: o.o, le: o.le, r: dateRank(e.dates) };
   });
-  exps.sort(function(a, b){ return K.has ? ((b.s - a.s) || (b.r - a.r) || (a.i - b.i)) : ((b.r - a.r) || (a.i - b.i)); });
+  exps.sort(function(a, b){ return K.has ? ((b.o - a.o) || (b.r - a.r) || (a.i - b.i)) : ((b.r - a.r) || (a.i - b.i)); });
+  var nRelE = exps.filter(function(x){ return x.s > 0; }).length, nE = 0;
   exps.forEach(function(x, rank){
-    var key = "exp:" + x.e.id, auto = rank < 5;
+    var key = "exp:" + x.e.id, auto;
+    if(K.has && x.le.net >= LEARN_MIN) auto = true;   // gardé à chaque fois pour ce type de cible : l'atelier a appris
+    else if(K.has && x.le.net <= -LEARN_MIN) auto = false;   // retiré à chaque fois pour ce type de cible
+    else auto = K.has ? (x.s > 0 ? nE < LIM.exp : ((!R.strict && rank < LIM.exp) || (nRelE < 2 && rank < 2))) : rank < LIM.exp;   // avec une cible : les expériences concernées d'abord, les autres seulement pour ne pas laisser le CV vide
+    if(auto) nE++;
     out.auto[key] = auto;
     if(compoDecision(key, auto)) out.exp.push(x.e.id);
   });
@@ -5648,9 +6094,9 @@ function composeCv(){
     var e = lib.experiences.find(function(z){ return z.id === id; });
     var ov = cv.expOverrides && cv.expOverrides[id];
     var lines = (typeof ov === "string" ? ov : (e.details || "")).split("\n").map(function(l){ return l.trim(); }).filter(Boolean);
-    var max = pos < 2 ? 5 : 3;
+    var max = pos < 2 ? LIM.bulletsTop : LIM.bulletsAutres;
     if(typeof ov !== "string" && lines.length > max){
-      var scored = lines.map(function(l, i){ return { l: l, i: i, s: K.has ? score(l) : 0 }; });
+      var scored = lines.map(function(l, i){ return { l: l, i: i, s: K.has ? W.pertinence * scoreAgainstKeywords(l, kws) + W.contexte * ruleCtxScore(l, ctx) + (/\d/.test(l) ? W.chiffres : 0) : 0 }; });
       var keep = scored.slice().sort(function(a, b){ return (b.s - a.s) || (a.i - b.i); }).slice(0, max).map(function(x){ return x.i; }).sort(function(a, b){ return a - b; });
       lines = keep.map(function(i){ return lines[i]; });
     }
@@ -5658,20 +6104,20 @@ function composeCv(){
   });
 
   // compétences : celles qui comptent d'abord, 16 au plus
-  var sk = lib.competences.map(function(c, i){ return { c: c, i: i, s: score(c.label) }; });
-  sk.sort(function(a, b){ return (b.s - a.s) || (a.i - b.i); });
-  var nAuto = 0;
+  var sk = lib.competences.map(function(c, i){ var o = order(c.label, "skill:" + c.id); return { c: c, i: i, s: o.s, o: o.o, le: o.le }; });
+  sk.sort(function(a, b){ return (b.o - a.o) || (a.i - b.i); });
+  var nAuto = 0, nRelS = sk.filter(function(x){ return x.s > 0; }).length;
   sk.forEach(function(x){
-    var key = "skill:" + x.c.id, auto = K.has ? (x.s > 0 && nAuto < 16) || (nAuto < 8) : nAuto < 14;
+    var key = "skill:" + x.c.id, auto = (K.has && x.le.net >= LEARN_MIN) ? true : (K.has && x.le.net <= -LEARN_MIN) ? false : K.has ? (x.s > 0 ? nAuto < LIM.skills : ((!R.strict && nAuto < 8) || (nRelS < 4 && nAuto < 4))) : nAuto < Math.min(14, LIM.skills);
     if(auto) nAuto++;
     out.auto[key] = auto;
     if(compoDecision(key, auto)) out.skills.push(x.c.id);
   });
 
   // formations : les 4 plus pertinentes / récentes
-  var fs = lib.formations.filter(function(f){ return f.diplome || f.etablissement; }).map(function(f, i){ return { f: f, i: i, s: score([f.diplome, f.etablissement, f.details].join(" ")), r: dateRank(f.dates) }; });
-  fs.sort(function(a, b){ return (b.s - a.s) || (b.r - a.r) || (a.i - b.i); });
-  fs.forEach(function(x, rank){ var key = "form:" + x.f.id, auto = rank < 4; out.auto[key] = auto; if(compoDecision(key, auto)) out.forms.push(x.f.id); });
+  var fs = lib.formations.filter(function(f){ return f.diplome || f.etablissement; }).map(function(f, i){ var o = order([f.diplome, f.etablissement, f.details].join(" "), "form:" + f.id, f.dates); return { f: f, i: i, s: o.s, o: o.o, le: o.le, r: dateRank(f.dates) }; });
+  fs.sort(function(a, b){ return (b.o - a.o) || (b.r - a.r) || (a.i - b.i); });
+  fs.forEach(function(x, rank){ var key = "form:" + x.f.id, auto = (K.has && x.le.net >= LEARN_MIN) ? true : (K.has && x.le.net <= -LEARN_MIN) ? false : K.has ? rank < LIM.forms && (x.s > 0 || !R.strict || rank < 2) : rank < LIM.forms; out.auto[key] = auto; if(compoDecision(key, auto)) out.forms.push(x.f.id); });
 
   // certifications : celles qui servent le profil, sinon jusqu'à 3
   var cs = lib.certifications.filter(function(c){ return c.label; }).map(function(c, i){ return { c: c, i: i, s: score(c.label + " " + (c.organisme || "")) }; });
@@ -5746,10 +6192,8 @@ function computeGaps(c){
   }
   return gaps;
 }
-function gapStar(c, key){
-  var g = (c.gaps || []).filter(function(x){ return x.key === key; });
-  return g.length ? '<sup class="gap-star" title="' + esc(g.map(function(x){ return x.text; }).join(" ")) + '">*</sup>' : "";
-}
+// Les manques ne figurent jamais dans le CV : ils sont listés à côté (carte « Composition », sous le score).
+function gapStar(c, key){ return ""; }
 
 /* ---- carte « Composition de ce CV » dans l'onglet CV ---- */
 function renderComposition(){
@@ -5768,11 +6212,11 @@ function renderComposition(){
   if(exps.length){
     html += '<p class="eyebrow" style="margin:10px 0 4px;">Expériences</p>' + exps.map(function(e){
       var on = c.exp.indexOf(e.id) !== -1, total = (e.details || "").split("\n").filter(function(x){ return x.trim(); }).length;
-      return row("exp:" + e.id, esc(e.poste || e.entreprise) + (e.entreprise && e.poste ? ", " + esc(e.entreprise) : ""), on, on ? (c.bullets[e.id] || []).length + "/" + total + " réalisations" : "");
+      return row("exp:" + e.id, esc(e.poste || e.entreprise) + (e.entreprise && e.poste ? ", " + esc(e.entreprise) : ""), on, (on ? (c.bullets[e.id] || []).length + "/" + total + " réalisations" : "") + learnedTag(c, "exp:" + e.id));
     }).join("");
   }
   var fl = lib.formations.filter(function(f){ return f.diplome || f.etablissement; });
-  if(fl.length) html += '<p class="eyebrow" style="margin:10px 0 4px;">Formations</p>' + fl.map(function(f){ return row("form:" + f.id, esc(f.diplome || f.etablissement), c.forms.indexOf(f.id) !== -1); }).join("");
+  if(fl.length) html += '<p class="eyebrow" style="margin:10px 0 4px;">Formations</p>' + fl.map(function(f){ return row("form:" + f.id, esc(f.diplome || f.etablissement), c.forms.indexOf(f.id) !== -1, learnedTag(c, "form:" + f.id).trim()); }).join("");
   var cl = lib.certifications.filter(function(x){ return x.label; });
   if(cl.length) html += '<p class="eyebrow" style="margin:10px 0 4px;">Certifications</p>' + cl.map(function(x){ return row("cert:" + x.id, esc(x.label), c.certs.indexOf(x.id) !== -1); }).join("");
   var sl = (lib.sections || []).filter(function(x){ return x.titre || x.texte; });
@@ -5788,6 +6232,7 @@ function renderComposition(){
       cv.pins = cv.pins || {}; cv.hides = cv.hides || {};
       delete cv.pins[key]; delete cv.hides[key];
       if(now) cv.pins[key] = true; else cv.hides[key] = true;
+      logCorrection(key, now ? "pin" : "hide");   // micro-correction : l'atelier s'en souvient pour ce type de cible
       renderCVPreview(); persist();
     });
   });
@@ -5900,7 +6345,7 @@ function pqPlaquettes(){
 function pqCurrent(){ var l = pqPlaquettes(), id = flState().plaquetteId; return l.find(function(x){ return x.id === id; }); }
 function pqNormData(q){
   var d = { modele: "t1", accent: "", kicker: "", titre: "", accroche: "", etapes: [], encadres: [], chiffres: [], temoignage: { texte: "", auteur: "" },
-    avantApres: { avantTitre: "", avantTexte: "", avantNote: "", apresTitre: "", apresTexte: "", apresNote: "" }, delai: "", tarif: "", cta: "Parlons de votre projet", images: [],
+    avantApres: { avantTitre: "", avantTexte: "", avantNote: "", apresTitre: "", apresTexte: "", apresNote: "" }, delai: "", tarif: "", dest: "", cible: "", persona: "", cta: "Parlons de votre projet", images: [],
     band: "presentation", portrait: "", presentation: { role: "", texte: "", mode: "both", photo: true }, presChiffres: [], avis: [], refs: { clients: "", garanties: "" }, faq: [], offreIds: [], angle: "", tu: false };
   Object.keys(d).forEach(function(k){ if(q[k] === undefined) q[k] = d[k]; });
   var fixUrl = function(u){ return typeof u === "string" ? u.replace(/^assets\//, "../assets/") : u; };   // l'application est servie sous /app/
@@ -6221,13 +6666,14 @@ function refreshPqThumbs(){ /* les vignettes gardent le contenu de démonstratio
 document.getElementById("pq-accent").addEventListener("input", function(){ pqState().accent = this.value; persist(); renderPlaquettePreview(); });
 document.getElementById("pq-accent-reset").addEventListener("click", function(){ pqState().accent = ""; persist(); renderPlaquette(); });
 document.getElementById("btn-pq-fill").addEventListener("click", function(){
-  var q = pqState(), fl = flState(), t = (state.cv.titre || state.profil.titre || "").trim();
-  if(!q.kicker && t) q.kicker = t.toUpperCase();
+  var q = pqState(), fl = flState(), t = flTitre();
+  if(!q.kicker && t) q.kicker = (pqCible() || t).toUpperCase();
   if(!q.presentation.role && t) q.presentation.role = t;
   if(!q.titre && fl.services.length && fl.services[0].titre) q.titre = fl.services[0].titre;
   if(!q.accroche && fl.offre) q.accroche = fl.offre;
   if(!q.delai && fl.dispo) q.delai = "Disponible : " + fl.dispo;
-  if(!q.tarif && fl.tjm) q.tarif = fl.tjm;
+  if(!q.tarif && fl.showTjm && flTarifTexte(fl)) q.tarif = flTarifTexte(fl);
+  if(!q.cible && pqCible()) q.cible = pqCible();
   persist(); renderPlaquette();
 });
 document.getElementById("btn-pq-pdf").addEventListener("click", function(){
@@ -6256,6 +6702,7 @@ var PQ_ANGLES = ["Bénéfice", "Problème puis solution", "Interlocuteur unique"
 
 function renderPqList(){
   var sel = document.getElementById("pq-select"), nom = document.getElementById("pq-nom"); if(!sel) return;
+  renderPqCible();
   var l = pqPlaquettes(), cur = pqCurrent();
   sel.innerHTML = l.map(function(x){ return '<option value="' + x.id + '"' + (x.id === cur.id ? " selected" : "") + ">" + esc(x.nom) + " (" + x.envois.length + " envoi" + (x.envois.length > 1 ? "s" : "") + ")</option>"; }).join("");
   if(document.activeElement !== nom) nom.value = cur.nom;
@@ -6289,8 +6736,22 @@ function pqTu(t){
   return t.replace(/\bVos\b/g, "Tes").replace(/\bvos\b/g, "tes");
 }
 function pqSplitTitle(t){ return t.replace(/^(.{12,}?[,?:]) (?=.{10})/, "$1\n"); }
+// Destinataire, cible et persona effectifs : ceux de la plaquette, sinon ceux du projet.
+function pqDest(){ var d = pqState().dest || flProjet().dest || "pro"; return d === "particulier" ? "particulier" : "pro"; }
+function pqCible(){ return (pqState().cible || flProjet().cible || "").trim(); }
+function pqPersona(){ return (pqState().persona || flProjet().persona || "").trim(); }
+function renderPqCible(){
+  var q = pqState(); if(!document.getElementById("pq-dest")) return;
+  document.getElementById("pq-dest").value = q.dest || "";
+  [["pq-cible", q.cible], ["pq-persona", q.persona]].forEach(function(x){ var el = document.getElementById(x[0]); if(document.activeElement !== el) el.value = x[1] || ""; });
+  document.getElementById("pq-cible").placeholder = flProjet().cible || "Comme le projet"; document.getElementById("pq-persona").placeholder = flProjet().persona || "Comme le projet";
+  document.getElementById("pq-pour-hint").textContent = "Effectif : " + (pqDest() === "particulier" ? "particuliers" : "professionnels") + (pqCible() ? ", cible « " + pqCible() + " »" : "") + " (projet « " + flProjet().nom + " », proposition « " + flState().nom + " »).";
+}
+["pq-dest", "pq-cible", "pq-persona"].forEach(function(id){
+  document.getElementById(id).addEventListener(id === "pq-dest" ? "change" : "input", function(){ pqState()[id.slice(3)] = this.value; pqProp = null; persist(); renderPqCible(); });
+});
 function pqComputePropos(){
-  var sv = pqSelectedServices(), q = pqState(), fl = flState();
+  var sv = pqSelectedServices(), q = pqState(), fl = flState(), part = pqDest() === "particulier";
   var cat = sv.map(function(x){ return { s: x, o: x.sid ? flOfferBySid(x.sid) : null }; });
   var low = function(t){ return t ? t.charAt(0).toLowerCase() + t.slice(1) : t; }, acc = [];
   if(cat.length){
@@ -6298,12 +6759,13 @@ function pqComputePropos(){
     acc.push({ angle: PQ_ANGLES[0], txt: f.o ? f.o.a : f.s.titre + ", sans les mauvaises surprises." });
     acc.push({ angle: PQ_ANGLES[1], txt: sd.o ? sd.o.p : "Un projet bloqué ? " + sd.s.titre + ", avec un seul interlocuteur." });
     var tt = sv.slice(0, 2).map(function(x){ return low(x.titre); });
-    acc.push({ angle: PQ_ANGLES[2], txt: tt.length > 1 ? "Un seul interlocuteur pour " + tt.slice(0, -1).join(", ") + " et " + tt[tt.length - 1] + "." : sv[0].titre + " : du besoin à la livraison, avec un seul interlocuteur." });
+    acc.push({ angle: PQ_ANGLES[2], txt: part ? (tt.length > 1 ? "Une seule personne, près de chez vous, pour " + tt.slice(0, -1).join(", ") + " et " + tt[tt.length - 1] + "." : sv[0].titre + " : une seule personne, de la première visite à la fin du travail.") : tt.length > 1 ? "Un seul interlocuteur pour " + tt.slice(0, -1).join(", ") + " et " + tt[tt.length - 1] + "." : sv[0].titre + " : du besoin à la livraison, avec un seul interlocuteur." });
   }
   var bl = [];
   cat.forEach(function(c){ if(c.o && bl.indexOf(c.o.b) === -1) bl.push(c.o.b); });
   bl = bl.slice(0, 2);
-  if(cat.length) bl.push("Devis écrit, livrables clairs, un point à chaque étape.");
+  if(cat.length) bl.push(part ? "Un devis clair avant de commencer, sans mauvaise surprise." : "Devis écrit, livrables clairs, un point à chaque étape.");
+  if(flTarifTexte(fl) && fl.tarifType !== "libre") bl.push(flTarifTexte(fl) + ".");
   if(q.delai) bl.push(/[.!?]$/.test(q.delai) ? q.delai : q.delai + "."); else if(fl.dispo) bl.push("Disponible : " + fl.dispo + ".");
   if(fl.zone) bl.push("Intervention : " + fl.zone + ".");
   if(q.tu){ acc.forEach(function(x){ x.txt = pqTu(x.txt); }); bl = bl.map(pqTu); }
@@ -6324,7 +6786,7 @@ function pqPropAI(){
   var sv = pqSelectedServices(), st = document.getElementById("pq-prop-status"); if(!sv.length) return;
   var system = "Tu écris pour un freelance français qui démarche des entreprises. À partir de ses offres, propose 3 accroches (titres de 8 à 14 mots, trois angles différents dans cet ordre : bénéfice, problème puis solution, interlocuteur unique) et 4 baselines (une phrase de 8 à 16 mots qui rassure un prospect). " + (pqState().tu ? "Tutoie le prospect." : "Vouvoie le prospect.") + " Phrases concrètes, sans superlatif, sans chiffre inventé, sans formule creuse (« solutions innovantes », « accompagnement sur mesure »), sans contraste « non pas X mais Y », sans tiret long. Réponds par un objet JSON : {\"accroches\":[\"…\"],\"baselines\":[\"…\"]}.";
   st.textContent = "En cours…";
-  iaAsk(system, { offres: sv.map(function(x){ return { titre: scrubForAI(x.titre), description: scrubForAI(x.description) }; }), metier: scrubForAI(state.cv.titre || state.profil.titre || ""), disponibilite: scrubForAI(flState().dispo || "") },
+  iaAsk(system + " Destinataires : " + (pqDest() === "particulier" ? "des particuliers (ton simple, rassurant, concret, pas de jargon professionnel)." : "des professionnels (bénéfice mesurable, fiabilité, gain de temps).") + (pqCible() ? " Cible : " + scrubForAI(pqCible()) + "." : "") + (pqPersona() ? " Persona : " + scrubForAI(pqPersona()) + "." : ""), { offres: sv.map(function(x){ return { titre: scrubForAI(x.titre), description: scrubForAI(x.description) }; }), metier: scrubForAI(flTitre()), disponibilite: scrubForAI(flState().dispo || "") },
     "Les intitulés de tes offres (sans ton nom ni tes coordonnées) servent à écrire des accroches.").then(function(r){
       var ac = (r.accroches || []).slice(0, 3).map(function(t, i){ return { angle: (PQ_ANGLES[i] || "Autre") + " (IA)", txt: String(t) }; });
       var bl = (r.baselines || []).slice(0, 5).map(String);
@@ -6513,7 +6975,7 @@ function emBuild(){
     objets = ["Candidature spontanée : " + (titre || poste || "profil") + n_, (titre || poste || "Mon profil") + " : un échange de 15 minutes ?", "Candidature spontanée" + (E_ ? " · " + E_ : "") + n_];
   } else if(type === "freelance"){
     var dispo = (fl.dispo ? "Je suis disponible " + fl.dispo + "." : "") + (fl.zone ? " J'interviens : " + fl.zone + "." : "");
-    if(fl.showTjm && fl.tjm) dispo += " Mon tarif indicatif : " + fl.tjm + ".";
+    if(flTarifTexte(fl)) dispo += " " + flTarifTexte(fl) + ".";
     para = [hello, hook || (cible ? "Je vous contacte pour " + cible + "." : "Je vous écris pour vous proposer un renfort ponctuel."),
       "Je suis " + (titre || "indépendant") + " en freelance" + (svc.length ? " et j'interviens sur : " + emList(svc) + "." : "."), dispo.trim(), pjLine,
       "Un échange de 15 minutes cette semaine, pour voir si je peux vous être utile ?"];
@@ -6711,6 +7173,8 @@ function syncDossierUI(){
   anTexte.value = state.annonce.texte || "";
   renderAnalyseCard();
   document.getElementById("cv-resume").value = state.cv.resume || "";
+  document.getElementById("cv-titre").value = state.cv.titre || state.profil.titre || "";
+  document.getElementById("cv-cible-poste").value = state.annonce.poste || ""; document.getElementById("cv-cible-ent").value = state.annonce.entreprise || "";
   document.querySelectorAll('#lang-segmented button').forEach(function(b){ var on = b.getAttribute("data-lang") === state.cv.lang; b.classList.toggle("active", on); b.setAttribute("aria-pressed", on ? "true" : "false"); });
   document.getElementById("l-destinataire").value = state.lettre.destinataire || "";
   document.getElementById("l-disponibilite").value = state.lettre.disponibilite || "";
@@ -6790,8 +7254,8 @@ function renderPersonBar(){
 
 // Recharge tout ce qui dépend de la personne (profil, base, suivi) puis de la candidature active.
 function syncPersonUI(){
-  ["nom", "titre", "email", "tel", "ville", "lien", "langues"].forEach(function(f){ document.getElementById("cv-" + f).value = state.profil[f] || ""; });
-  renderPhotoThumb();
+  ["nom", "email", "tel", "ville", "lien", "langues"].forEach(function(f){ document.getElementById("cv-" + f).value = state.profil[f] || ""; });
+  renderPhotoThumb(); renderSkillCatsEditor();
   renderArchiveList(); renderReferencePanel();
   renderCertList(); renderSources(); renderBaseMap();
   renderCandidaturesList();
@@ -7041,7 +7505,7 @@ function extractJson(txt){
 // Demande à Claude : envoi direct avec le compte de la personne si la page tourne sur claude.ai, sinon avec sa clé d'API personnelle si elle en a saisi une, sinon copier-coller.
 // `what` décrit ce qui part, pour l'aperçu.
 function iaAsk(system, userObj, what){
-  var prompt = system + "\n\n=== DONNÉES (JSON) ===\n" + JSON.stringify(userObj, null, 1) + "\n\nRéponds uniquement par l'objet JSON demandé, sans texte avant ni après.";
+  var prompt = system + principesIA() + "\n\n=== DONNÉES (JSON) ===\n" + JSON.stringify(userObj, null, 1) + "\n\nRéponds uniquement par l'objet JSON demandé, sans texte avant ni après.";
   if(iaSample){
     var go = iaPrefs().skip ? Promise.resolve(true) : iaConfirm(what, prompt);
     return go.then(function(ok){
@@ -7282,6 +7746,277 @@ function renderVoixCard(){
 
 
 
+/* ===================== RÈGLES : mise en avant selon la cible, apprentissage, principes de communication ===================== */
+
+var LEARN_MIN = 2;   // corrections dans le même sens avant que l'atelier applique le choix tout seul
+function principesDef(){
+  return [
+    { id: "sens", titre: "Une idée par phrase", texte: "Une phrase trop longue se lit mal et prête à confusion : le lecteur doit comprendre sans relire. Coupe en deux.", type: "longueur", param: 28, actif: true },
+    { id: "flou", titre: "Pas de mots flous", texte: "Un mot vague laisse le lecteur deviner (ambiguïté). Remplace-le par un fait précis : quoi, combien, pour qui.", type: "mots", param: ["divers", "diverses", "etc", "plusieurs", "différents", "quelques", "certains", "notamment", "variés", "un peu", "beaucoup de"], actif: true },
+    { id: "preuve", titre: "Un fait plutôt qu'une qualité", texte: "Dire « rigoureux » ne prouve rien ; une réalisation prouve. Cite ce que tu as fait.", type: "mots", param: ["dynamique", "motivé", "motivée", "rigoureux", "rigoureuse", "passionné", "passionnée", "polyvalent", "polyvalente", "sérieux", "sérieuse"], actif: true },
+    { id: "verbe", titre: "Commencer par ce que tu as fait", texte: "Une réalisation commence par un verbe d'action, pas par « responsable de » ou « en charge de ».", type: "debuts", param: ["responsable de", "en charge de", "participation à", "participé à", "chargé de", "chargée de", "tâches"], actif: true },
+    { id: "chiffres", titre: "Des chiffres pour se projeter", texte: "La cible se projette mieux avec un volume, un délai ou un résultat. Vise au moins une réalisation sur trois chiffrée.", type: "chiffre", param: 33, actif: true },
+    { id: "cible", titre: "Parler à la cible", texte: "Chaque élément retenu doit aider la cible à se projeter : même contexte, mêmes enjeux, un résultat qui compte pour elle.", type: "libre", param: null, actif: true }
+  ];
+}
+function reglesDef(){ return { poids: { pertinence: 3, contexte: 2, chiffres: 1, recence: 1, appris: 2 }, limites: { exp: 5, bulletsTop: 5, bulletsAutres: 3, skills: 16, forms: 4, refs: 3 }, strict: true, principes: principesDef(), corrections: [] }; }
+function reglesState(){
+  var p = state.profil, d = reglesDef(), r = p.regles || {};
+  r.poids = Object.assign(d.poids, r.poids); r.limites = Object.assign(d.limites, r.limites);
+  if(r.strict === undefined) r.strict = d.strict;
+  if(!Array.isArray(r.principes)) r.principes = d.principes;
+  if(!Array.isArray(r.corrections)) r.corrections = [];
+  p.regles = r; return r;
+}
+var RG_STOP = { pour:1, dans:1, avec:1, entre:1, autres:1, autre:1, activites:1, activite:1, services:1, service:1, societe:1, societes:1, entreprise:1, entreprises:1, toute:1, tous:1, leurs:1, leur:1, sont:1, plus:1, mais:1, cette:1, votre:1, notre:1 };
+function ctxWords(text){
+  var seen = {}, out = [];
+  norm(text || "").split(/[^a-z0-9]+/).forEach(function(w){ if(w.length >= 5 && !RG_STOP[w]){ var k = w.replace(/s$/, ""); if(!seen[k]){ seen[k] = 1; out.push(k); } } });
+  return out;
+}
+// Contexte de la cible : secteur de l'annonce ou de l'entreprise (candidature spontanée), secteur du profil.
+function ruleCtx(){
+  var a = state.annonce || {}, pr = typeof currentProfil === "function" ? currentProfil() : null;
+  return ctxWords([(a.meta || {}).secteur, pr && pr.secteur, a.clientFinal].join(" "));
+}
+function ruleCtxScore(text, ctx){
+  if(!ctx || !ctx.length) return 0;
+  var t = norm(text || ""), n = 0; ctx.forEach(function(w){ if(t.indexOf(w) !== -1) n++; });
+  return Math.min(3, n);
+}
+function recBucket(dates){ var y = dateRank(dates), now = new Date().getFullYear(); return y >= now ? 2 : (y >= now - 3 ? 1 : 0); }
+function ruleTargetTerms(){
+  var out = [], pr = typeof currentProfil === "function" ? currentProfil() : null;
+  ((state.annonce && state.annonce.keywords) || []).slice(0, 12).forEach(function(k){ out.push(norm(k.term)); });
+  if(pr) (pr.motsCles || []).slice(0, 8).forEach(function(k){ out.push(norm(k)); });
+  return out.filter(function(t, i){ return t && out.indexOf(t) === i; });
+}
+// Ce que les corrections passées disent d'un élément pour une cible proche (même profil ou au moins deux mots en commun).
+function learnEffect(key, ctxId, terms){
+  var pin = 0, hide = 0;
+  reglesState().corrections.forEach(function(c){
+    if(c.cle !== key) return;
+    var same = !!ctxId && c.profilId === ctxId, ov = (c.termes || []).filter(function(t){ return terms.indexOf(t) !== -1; }).length;
+    if(!(same || ov >= 2)) return;
+    if(c.action === "pin") pin++; else hide++;
+  });
+  return { pin: pin, hide: hide, net: pin - hide, score: Math.max(-3, Math.min(3, pin - hide)) };
+}
+function learnedTag(c, key){
+  var le = c.learned && c.learned[key]; if(!le || !le.net) return "";
+  return ' · <span title="Appris de tes corrections : ' + le.pin + ' ajout(s), ' + le.hide + ' retrait(s) pour une cible proche">' + (le.net >= LEARN_MIN ? "appris : toujours gardé" : le.net <= -LEARN_MIN ? "appris : toujours retiré" : "correction notée") + '</span>';
+}
+function ruleItemLabel(key){
+  var L = state.library, id = key.split(":")[1], t = key.split(":")[0], f = function(a){ return a.find(function(x){ return x.id === id; }); }, x;
+  if(t === "exp"){ x = f(L.experiences); return x ? (x.poste || x.entreprise) : key; }
+  if(t === "form"){ x = f(L.formations); return x ? (x.diplome || x.etablissement) : key; }
+  if(t === "skill"){ x = f(L.competences); return x ? x.label : key; }
+  if(t === "cert"){ x = f(L.certifications); return x ? x.label : key; }
+  if(t === "sec"){ x = f(L.sections || []); return x ? x.titre : key; }
+  if(t === "ref"){ x = f(L.experiences); return x ? "Référence : " + (x.poste || x.entreprise) : key; }
+  return key;
+}
+function logCorrectionCtx(key, action, ctxId, terms){
+  var R = reglesState(), now = Date.now();
+  if(!terms.length && !ctxId) return;                      // sans cible, rien à apprendre
+  for(var i = R.corrections.length - 1; i >= 0; i--){
+    var c = R.corrections[i];
+    if(c.cle === key && c.profilId === ctxId && now - c.ts < 600000){ if(c.action !== action) R.corrections.splice(i, 1); return; }   // même geste : déjà noté ; geste inverse très récent : annulé
+  }
+  R.corrections.push({ id: uid(), ts: now, cle: key, label: ruleItemLabel(key), action: action, profilId: ctxId || "", termes: terms.slice(0, 12) });
+  if(R.corrections.length > 300) R.corrections.shift();
+  refreshStatusDots();
+}
+function logCorrection(key, action){ logCorrectionCtx(key, action, state.cv.profilId || "", ruleTargetTerms()); }
+
+// Références freelance : classées selon la cible et le persona du projet, les prestations, les chiffres, la récence et les corrections passées.
+function flTargetTerms(){
+  var pj = flProjet(), fl = flState();
+  return ctxWords([pj.cible, pj.persona].concat(fl.services.map(function(x){ return x.titre; })).join(" "));
+}
+function flRefsRanking(){
+  var fl = flState(), pj = flProjet(), W = reglesState().poids, ctx = ctxWords([pj.cible, pj.persona].join(" ")), terms = flTargetTerms();
+  var kw = fl.services.filter(function(x){ return (x.titre || "").trim(); }).map(function(x){ return { term: x.titre, count: 1, kind: "skill" }; });
+  var rows = state.library.experiences.filter(function(e){ return e.poste || e.entreprise; }).map(function(e, i){
+    var text = [e.poste, e.entreprise, expDetails(e)].join(" "), k = scoreAgainstKeywords(text, kw), c = ruleCtxScore(text, ctx), le = learnEffect("ref:" + e.id, fl.id, terms);
+    return { e: e, i: i, k: k, c: c, le: le, o: W.pertinence * k + W.contexte * c + (/\d/.test(text) ? W.chiffres : 0) + W.recence * recBucket(e.dates) + W.appris * le.score };
+  });
+  rows.sort(function(a, b){ return ((a.le.net <= -LEARN_MIN) - (b.le.net <= -LEARN_MIN)) || (b.o - a.o) || (a.i - b.i); });
+  return rows;
+}
+
+// ---- principes de communication
+function pEsc(t){ return norm(t).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
+function principesUnits(){
+  var units = [], c = composeCv(), lib = state.library, cv = state.cv;
+  if((cv.resume || "").trim()) units.push({ zone: "CV : accroche", texte: cv.resume });
+  c.exp.forEach(function(id){ var e = lib.experiences.find(function(z){ return z.id === id; }); (c.bullets[id] || []).forEach(function(l){ units.push({ zone: "CV : " + (e ? (e.poste || e.entreprise) : "expérience"), texte: l, puce: true }); }); });
+  try{ var l = state.lettre, paras = (Array.isArray(l.corps) && l.corps.length ? l.corps : generateLettre()).filter(function(x){ return x && !/^(Madame, Monsieur|Dear )/.test(x); });
+    paras.forEach(function(x){ units.push({ zone: "Lettre", texte: x }); }); }catch(e){}
+  try{ var q = pqState(); [q.titre, q.accroche, q.delai].forEach(function(x){ if((x || "").trim()) units.push({ zone: "Plaquette", texte: x }); }); }catch(e){}
+  return units;
+}
+function principesCheck(units){
+  var out = [], bullets = units.filter(function(u){ return u.puce; });
+  reglesState().principes.filter(function(pc){ return pc.actif; }).forEach(function(pc){
+    var add = function(u, extrait, conseil){ out.push({ pid: pc.id, titre: pc.titre, zone: u.zone, extrait: extrait, conseil: conseil || pc.texte }); };
+    if(pc.type === "longueur"){
+      units.forEach(function(u){ String(u.texte).split(/(?<=[.!?;])\s+|\n/).forEach(function(ph){ var n = ph.trim().split(/\s+/).filter(Boolean).length; if(n > (+pc.param || 28)) add(u, ph.trim().split(/\s+/).slice(0, 9).join(" ") + "… (" + n + " mots)"); }); });
+    } else if(pc.type === "mots"){
+      (pc.param || []).forEach(function(w){ var re = new RegExp("(^|[^a-z0-9])" + pEsc(w) + "([^a-z0-9]|$)"); units.forEach(function(u){ if(re.test(norm(u.texte))) add(u, "« " + w + " »"); }); });
+    } else if(pc.type === "debuts"){
+      bullets.forEach(function(u){ var t = norm(u.texte).replace(/^[^a-z0-9]+/, ""); (pc.param || []).forEach(function(w){ if(t.indexOf(norm(w)) === 0) add(u, u.texte.split(/\s+/).slice(0, 6).join(" ") + "…"); }); });
+    } else if(pc.type === "chiffre" && bullets.length){
+      var n = bullets.filter(function(u){ return /\d/.test(u.texte); }).length, pct = Math.round(n / bullets.length * 100);
+      if(pct < (+pc.param || 33)) out.push({ pid: pc.id, titre: pc.titre, zone: "CV", extrait: n + " réalisation(s) chiffrée(s) sur " + bullets.length + " (" + pct + " %, objectif " + (+pc.param || 33) + " %)", conseil: pc.texte });
+    }
+  });
+  return out;
+}
+function principesIA(){
+  var l = reglesState().principes.filter(function(pc){ return pc.actif && (pc.titre || "").trim(); });
+  if(!l.length) return "";
+  return "\n\nPrincipes de communication de la personne, à respecter dans ta réponse :\n" + l.map(function(pc){ return "- " + pc.titre + (pc.texte ? " : " + pc.texte : "") + (pc.type === "mots" && (pc.param || []).length ? " (mots à éviter : " + pc.param.join(", ") + ")" : ""); }).join("\n");
+}
+function findingsHtml(f, max){
+  if(!f.length) return '<p class="hint">Aucun écart avec tes principes.</p>';
+  return '<ul class="ats-list">' + f.slice(0, max || 99).map(function(x){ return "<li><strong>" + esc(x.titre) + "</strong> · " + esc(x.zone) + " : " + esc(x.extrait) + (x.conseil ? '<br><span class="hint">' + esc(x.conseil) + "</span>" : "") + "</li>"; }).join("") + "</ul>" + (max && f.length > max ? '<p class="hint">+ ' + (f.length - max) + " autre(s) dans l'onglet Règles.</p>" : "");
+}
+function renderPrincipesCv(){
+  var box = document.getElementById("cv-principes"); if(!box) return;
+  var f = principesCheck(principesUnits().filter(function(u){ return /^CV/.test(u.zone); }));
+  box.innerHTML = '<p class="hint" style="margin:0 0 6px;">' + (f.length ? f.length + " point(s) à revoir d'après tes principes." : "Le CV respecte tes principes.") + ' <button class="btn btn-ghost btn-sm" type="button" data-goto="regles">Gérer les principes</button></p>' + (f.length ? findingsHtml(f, 4) : "");
+  box.querySelectorAll("[data-goto]").forEach(function(b){ b.addEventListener("click", function(){ switchTab(b.getAttribute("data-goto")); }); });
+}
+
+// ---- onglet Règles
+var RG_POIDS = [["pertinence", "Les mots de la cible", "Un élément qui contient les mots de l'annonce, du poste visé ou du profil passe devant."],
+  ["contexte", "Le même contexte que la cible", "Secteur, type de structure, public : la personne se projette mieux avec ce qui lui ressemble."],
+  ["chiffres", "Les preuves chiffrées", "Une réalisation avec un volume, un délai ou un résultat prouve plus qu'une description."],
+  ["recence", "La récence", "Ce qui est récent passe devant ce qui est ancien."],
+  ["appris", "Mes corrections passées", "Ce que tu as déjà gardé ou retiré pour une cible proche."]];
+var RG_LIM = [["exp", "Expériences", 1, 10], ["bulletsTop", "Réalisations des 2 premières", 1, 10], ["bulletsAutres", "Réalisations des suivantes", 1, 8], ["skills", "Compétences", 4, 30], ["forms", "Formations", 1, 8], ["refs", "Références freelance", 1, 6]];
+function renderRegles(){
+  var R = reglesState(), pw = document.getElementById("rg-poids"); if(!pw) return;
+  pw.innerHTML = RG_POIDS.map(function(x){ return '<div class="field" style="margin-bottom:8px;"><label for="rg-p-' + x[0] + '">' + x[1] + ' : <strong id="rg-pv-' + x[0] + '">' + R.poids[x[0]] + '</strong></label><input type="range" min="0" max="5" step="1" id="rg-p-' + x[0] + '" value="' + R.poids[x[0]] + '" data-rg-poids="' + x[0] + '"><span class="hint">' + x[2] + '</span></div>'; }).join("");
+  document.getElementById("rg-strict").checked = !!R.strict;
+  document.getElementById("rg-limites").innerHTML = RG_LIM.map(function(x){ return '<div class="field"><label for="rg-l-' + x[0] + '">' + x[1] + '</label><input type="number" min="' + x[2] + '" max="' + x[3] + '" id="rg-l-' + x[0] + '" value="' + R.limites[x[0]] + '" data-rg-lim="' + x[0] + '"></div>'; }).join("");
+  var pr = document.getElementById("rg-principes"); pr.innerHTML = "";
+  R.principes.forEach(function(pc, i){
+    var d = document.createElement("details"); d.className = "exp-block"; d.open = !!pc._open;
+    var isList = pc.type === "mots" || pc.type === "debuts", isNum = pc.type === "longueur" || pc.type === "chiffre";
+    d.innerHTML = '<summary style="cursor:pointer;display:flex;gap:8px;align-items:center;"><input type="checkbox" data-rg-pa="' + i + '"' + (pc.actif ? " checked" : "") + ' aria-label="Principe actif"><strong>' + esc(pc.titre || "Principe sans titre") + '</strong><span class="hint">' + ({ mots: "mots à éviter", debuts: "débuts de phrase", longueur: "longueur", chiffre: "chiffres", libre: "rappel libre" }[pc.type] || "") + '</span></summary>' +
+      '<div style="margin-top:10px;"><div class="field"><label>Titre</label><input type="text" data-rg-pf="titre" data-i="' + i + '" value="' + esc(pc.titre) + '"></div>' +
+      '<div class="field"><label>Pourquoi (le conseil affiché, repris par l\'IA)</label><textarea data-rg-pf="texte" data-i="' + i + '" style="min-height:56px;">' + esc(pc.texte) + '</textarea></div>' +
+      '<div class="row2"><div class="field"><label>Ce que l\'atelier vérifie</label><select data-rg-pf="type" data-i="' + i + '">' + [["libre", "Rien (rappel libre)"], ["mots", "Mots à éviter"], ["debuts", "Débuts de phrase à éviter"], ["longueur", "Longueur de phrase (mots)"], ["chiffre", "Part de réalisations chiffrées (%)"]].map(function(t){ return '<option value="' + t[0] + '"' + (pc.type === t[0] ? " selected" : "") + ">" + t[1] + "</option>"; }).join("") + '</select></div>' +
+      (isList ? '<div class="field"><label>Liste (séparée par des virgules)</label><textarea data-rg-pf="param" data-i="' + i + '" style="min-height:56px;">' + esc((pc.param || []).join(", ")) + '</textarea></div>' : isNum ? '<div class="field"><label>Valeur</label><input type="number" min="1" max="200" data-rg-pf="param" data-i="' + i + '" value="' + esc(String(pc.param || "")) + '"></div>' : '') + '</div>' +
+      '<div class="toolbar-row"><button class="btn btn-ghost btn-sm" type="button" data-rg-del="' + i + '">Supprimer ce principe</button></div></div>';
+    pr.appendChild(d);
+    d.addEventListener("toggle", function(){ pc._open = d.open; });
+  });
+  var ap = document.getElementById("rg-appris"), cs = R.corrections, byKey = {};
+  cs.forEach(function(c){ var k = c.cle + "|" + (c.profilId || ""); (byKey[k] = byKey[k] || { c: c, pin: 0, hide: 0 })[c.action]++; });
+  var keys = Object.keys(byKey);
+  ap.innerHTML = keys.length ? '<ul class="ats-list">' + keys.map(function(k){ var x = byKey[k], pf = state.profils.find(function(q){ return q.id === x.c.profilId; });
+    return '<li><strong>' + esc(ruleItemLabel(x.c.cle) || x.c.label) + '</strong> : ' + (x.pin ? x.pin + " ajout(s)" : "") + (x.pin && x.hide ? ", " : "") + (x.hide ? x.hide + " retrait(s)" : "") + (pf ? " pour le profil « " + esc(pf.nom) + " »" : " pour une cible proche") + ((x.pin - x.hide) >= LEARN_MIN ? ' <em>(appliqué tout seul : gardé)</em>' : (x.hide - x.pin) >= LEARN_MIN ? ' <em>(appliqué tout seul : retiré)</em>' : "") + ' <button class="btn btn-ghost btn-sm" type="button" data-rg-forget="' + esc(k) + '">Oublier</button></li>'; }).join("") + '</ul><div class="toolbar-row"><button class="btn btn-ghost btn-sm" id="rg-forget-all" type="button">Tout oublier</button></div>'
+    : '<p class="empty-note">Rien pour l\'instant. Coche ou décoche des éléments dans la carte « Composition » de l\'onglet CV, avec un profil ou une annonce : l\'atelier apprendra.</p>';
+  bindRegles();
+}
+function reglesChanged(){ state.cv.autoMode = true; recomposerCV(); renderCVPreview(); persist(); refreshStatusDots(); }   // le CV se recompose avec les nouvelles règles
+function bindRegles(){
+  var R = reglesState();
+  document.querySelectorAll("[data-rg-poids]").forEach(function(el){ el.addEventListener("input", function(){ var k = el.getAttribute("data-rg-poids"); R.poids[k] = +el.value; document.getElementById("rg-pv-" + k).textContent = el.value; reglesChanged(); }); });
+  document.querySelectorAll("[data-rg-lim]").forEach(function(el){ el.addEventListener("change", function(){ var k = el.getAttribute("data-rg-lim"), x = RG_LIM.find(function(q){ return q[0] === k; }); R.limites[k] = Math.max(x[2], Math.min(x[3], parseInt(el.value, 10) || x[2])); el.value = R.limites[k]; reglesChanged(); }); });
+  document.querySelectorAll("[data-rg-pa]").forEach(function(el){ el.addEventListener("click", function(e){ e.stopPropagation(); }); el.addEventListener("change", function(){ R.principes[+el.getAttribute("data-rg-pa")].actif = el.checked; persist(); }); });
+  document.querySelectorAll("[data-rg-pf]").forEach(function(el){
+    el.addEventListener(el.tagName === "SELECT" ? "change" : "input", function(){
+      var pc = R.principes[+el.getAttribute("data-i")], f = el.getAttribute("data-rg-pf");
+      if(f === "param"){ pc.param = (pc.type === "mots" || pc.type === "debuts") ? el.value.split(/[,;\n]/).map(function(x){ return x.trim(); }).filter(Boolean) : (parseInt(el.value, 10) || null); }
+      else if(f === "type"){ pc.type = el.value; pc.param = (el.value === "mots" || el.value === "debuts") ? [] : (el.value === "longueur" ? 28 : el.value === "chiffre" ? 33 : null); pc._open = true; persist(); renderRegles(); return; }
+      else pc[f] = el.value;
+      if(f === "titre"){ var sm = el.closest("details").querySelector("summary strong"); if(sm) sm.textContent = el.value || "Principe sans titre"; }
+      persist();
+    });
+  });
+  document.querySelectorAll("[data-rg-del]").forEach(function(b){ b.addEventListener("click", function(){ R.principes.splice(+b.getAttribute("data-rg-del"), 1); persist(); renderRegles(); }); });
+  document.querySelectorAll("[data-rg-forget]").forEach(function(b){ b.addEventListener("click", function(){ var k = b.getAttribute("data-rg-forget").split("|"); R.corrections = R.corrections.filter(function(c){ return !(c.cle === k[0] && (c.profilId || "") === k[1]); }); persist(); renderRegles(); refreshStatusDots(); }); });
+  var fa = document.getElementById("rg-forget-all"); if(fa) fa.addEventListener("click", function(){ R.corrections = []; persist(); renderRegles(); refreshStatusDots(); });
+}
+document.getElementById("rg-strict").addEventListener("change", function(){ reglesState().strict = this.checked; reglesChanged(); });
+document.getElementById("rg-reset-poids").addEventListener("click", function(){ var d = reglesDef(), R = reglesState(); R.poids = d.poids; R.limites = d.limites; R.strict = d.strict; reglesChanged(); renderRegles(); });
+document.getElementById("rg-reset-principes").addEventListener("click", function(){ if(!confirm("Rétablir les principes de base ? Tes principes ajoutés ou modifiés seront remplacés.")) return; reglesState().principes = principesDef(); persist(); renderRegles(); });
+document.getElementById("rg-add").addEventListener("click", function(){ reglesState().principes.push({ id: uid(), titre: "Nouveau principe", texte: "", type: "libre", param: null, actif: true, _open: true }); persist(); renderRegles(); });
+document.getElementById("rg-check").addEventListener("click", function(){
+  var f = principesCheck(principesUnits()), out = document.getElementById("rg-check-out");
+  out.innerHTML = '<p class="hint">' + f.length + " point(s) trouvé(s) dans le CV, la lettre et la plaquette en cours.</p>" + findingsHtml(f);
+});
+
+/* ===================== GUIDE PAS À PAS (débutants) ===================== */
+
+var ONB_KEY = "atelier-candidature-onb";   // préférence d'interface : guide déjà ouvert (hors sauvegarde, effacée par « Tout effacer »)
+var onbStep = 0;
+var ONB_STEPS = [
+  { t: "Bienvenue : ce que fait l'atelier", body: function(){ return '<p>Tu déposes ton parcours <strong>une seule fois</strong>. Pour chaque annonce, l\'atelier compose un CV et une lettre à partir de ce que tu as déjà fait, puis note ce que tu dois relancer.</p>' +
+      '<ul style="padding-left:18px;"><li><strong>Ta base</strong> : tout ce que tu as fait (études, expériences, projets, compétences). Tu la remplis une fois.</li><li><strong>Un profil</strong> : un métier que tu vises (ex. communication, vente). Il règle le titre et ce qui est mis en avant.</li><li><strong>Une candidature</strong> : un CV et une lettre pour une annonce ou une entreprise précise.</li><li><strong>Le score</strong> : la part des mots de l\'annonce que ton CV contient. Les logiciels de tri des recruteurs s\'en servent.</li></ul>' +
+      '<p class="hint">Tes données restent dans ton navigateur. Rien n\'est inventé : si une information manque, l\'atelier te le dit à côté du CV.</p>'; } },
+  { t: "Ton point de départ", body: function(){ return '<p>Choisis ce qui te ressemble :</p><div class="toolbar-row" style="flex-direction:column;align-items:stretch;gap:8px;">' +
+      '<button class="btn btn-sm" type="button" data-onb-go="base">J\'ai déjà un CV : je le colle dans « Ma base »</button>' +
+      '<button class="btn btn-sm" type="button" data-onb-step="2">Je n\'ai pas de CV : je réponds à quelques questions simples</button>' +
+      '<button class="btn btn-ghost btn-sm" type="button" data-onb-go="annonce">Je veux seulement répondre à une annonce</button></div>' +
+      '<p class="hint" style="margin-top:10px;">Pas d\'expérience ? Ce n\'est pas bloquant : un stage, un job d\'été, un projet de cours, du bénévolat, une association ou un sport d\'équipe comptent.</p>'; } },
+  { t: "Je n'ai pas de CV : ce que j'ai déjà fait", body: function(){ return '<p class="hint" style="margin:0 0 10px;">Remplis ce que tu peux, laisse le reste vide. Tu pourras tout modifier ensuite dans « Ma base ».</p>' +
+      '<div class="row2"><div class="field"><label for="onb-form-dip">Ta formation (diplôme ou cursus)</label><input type="text" id="onb-form-dip" placeholder="ex. BTS Communication"></div><div class="field"><label for="onb-form-etab">Établissement et année</label><input type="text" id="onb-form-etab" placeholder="ex. Lycée Jean Moulin, 2024-2026"></div></div>' +
+      '<div class="row2"><div class="field"><label for="onb-exp-poste">Une expérience : stage, job, bénévolat, projet, association</label><input type="text" id="onb-exp-poste" placeholder="ex. Stage en communication"></div><div class="field"><label for="onb-exp-lieu">Où et quand</label><input type="text" id="onb-exp-lieu" placeholder="ex. Mairie de Reims, juin 2025"></div></div>' +
+      '<div class="field"><label for="onb-exp-det">Ce que tu y as fait (une action par ligne, avec un chiffre si tu peux)</label><textarea id="onb-exp-det" style="min-height:70px;" placeholder="ex. Publication de 3 posts par semaine sur Instagram\nCréation d\'affiches avec Canva pour 2 événements"></textarea></div>' +
+      '<div class="field"><label for="onb-comp">Ce que tu sais faire (séparé par des virgules)</label><input type="text" id="onb-comp" placeholder="ex. Canva, Word, Excel, relation client, travail en équipe"></div>' +
+      '<div class="field"><label for="onb-lang">Langues</label><input type="text" id="onb-lang" placeholder="ex. Français (natif), Anglais (courant)"></div>' +
+      '<div class="toolbar-row"><button class="btn btn-primary btn-sm" id="onb-add" type="button">Ajouter à ma base</button><span class="hint" id="onb-add-status"></span></div>'; } },
+  { t: "Crée un profil : le métier que tu vises", body: function(){ return '<p>Dans <strong>Mes profils</strong>, l\'atelier lit ta base et te propose les métiers que tu peux défendre, avec un niveau honnête (déjà exercé, base suffisante, accessible sans expérience). Tu peux aussi créer un <strong>profil sur mesure</strong>.</p><p class="hint">Un profil règle le titre du CV, l\'accroche et les mots-clés. Tu peux en avoir plusieurs : un par type de poste.</p>' +
+      '<button class="btn btn-sm" type="button" data-onb-go="profils">Voir mes profils</button>'; } },
+  { t: "Colle une annonce", body: function(){ return '<p>Dans <strong>Annonce</strong>, colle le lien ou le texte d\'une offre. L\'atelier repère les mots importants, qui publie l\'offre (l\'entreprise ou un cabinet) et choisit le profil le plus proche.</p><p>Pas d\'annonce ? Dans <strong>Offres</strong> et <strong>Recherche</strong>, tu trouves des offres et des entreprises près de chez toi, et tu choisis quel CV envoyer à chacune.</p>' +
+      '<div class="toolbar-row"><button class="btn btn-sm" type="button" data-onb-go="annonce">Aller à Annonce</button><button class="btn btn-ghost btn-sm" type="button" data-onb-go="offres">Chercher des offres</button></div>'; } },
+  { t: "Vérifie ton CV", body: function(){ return '<p>Dans <strong>CV</strong>, tu vois le CV composé pour cette candidature. Trois repères :</p><ul style="padding-left:18px;"><li><strong>Le score</strong> et l\'écart avec l\'annonce. Les mots « dans ta base, pas sur ce CV » se rajoutent d\'un clic ; ceux « absents de ta base » ne se mettent que si tu les maîtrises vraiment.</li><li><strong>La longueur</strong> : vert jusqu\'à 2 pages, jaune 3, orange 4, rouge au-delà. Les traits rouges montrent où le PDF coupe.</li><li><strong>« À qui s\'adresse ce CV ? »</strong> : change de profil ou de poste visé et le CV se recompose.</li></ul><p class="hint">Tu peux cliquer dans le CV pour corriger un mot.</p>' +
+      '<button class="btn btn-sm" type="button" data-onb-go="cv">Aller au CV</button>'; } },
+  { t: "Lettre, envoi et suivi", body: function(){ return '<p><strong>Lettre</strong> : un texte sur mesure à relire et adapter à ta voix. <strong>E-mail</strong> : le message d\'envoi avec les bonnes pièces jointes. <strong>Candidatures</strong> : chaque envoi y est suivi, avec une relance à 10 jours. <strong>Entretien</strong> : une fiche pour te préparer.</p>' +
+      '<p class="hint">Télécharge le CV et la lettre en PDF avec « CV + Lettre (PDF) » en haut de la page. Le bouton « Guide » te ramène ici à tout moment.</p><button class="btn btn-primary btn-sm" type="button" data-onb-go="base">Commencer avec ma base</button>'; } }
+];
+function onbRender(){
+  var st = ONB_STEPS[onbStep]; if(!st) return;
+  document.getElementById("onb-progress").textContent = "Étape " + (onbStep + 1) + " sur " + ONB_STEPS.length;
+  document.getElementById("onb-title").textContent = st.t;
+  var body = document.getElementById("onb-body"); body.innerHTML = st.body();
+  document.getElementById("onb-prev").style.visibility = onbStep ? "visible" : "hidden";
+  var nx = document.getElementById("onb-next"); nx.textContent = onbStep === ONB_STEPS.length - 1 ? "Terminer" : (onbStep === 1 ? "Passer" : "Suivant");
+  body.querySelectorAll("[data-onb-go]").forEach(function(b){ b.addEventListener("click", function(){ document.getElementById("onb-dialog").close(); switchTab(b.getAttribute("data-onb-go")); }); });
+  body.querySelectorAll("[data-onb-step]").forEach(function(b){ b.addEventListener("click", function(){ onbStep = +b.getAttribute("data-onb-step"); onbRender(); }); });
+  var add = document.getElementById("onb-add"); if(add) add.addEventListener("click", onbAddFromForm);
+}
+// Réponses du guide ajoutées à la base : formation, une expérience, compétences, langues. Rien n'est inventé : seulement ce que la personne a écrit.
+function onbAddFromForm(){
+  var v = function(id){ return document.getElementById(id).value.trim(); }, L = state.library, n = 0, st = document.getElementById("onb-add-status");
+  if(v("onb-form-dip")){ L.formations.push({ id: uid(), diplome: v("onb-form-dip"), etablissement: v("onb-form-etab").replace(/,?\s*((?:19|20)\d{2}(?:\s*[-–]\s*(?:19|20)\d{2})?)\s*$/, ""), dates: (v("onb-form-etab").match(/((?:19|20)\d{2}(?:\s*[-–]\s*(?:19|20)\d{2})?)\s*$/) || ["", ""])[1], details: "", src: [] }); n++; }
+  if(v("onb-exp-poste")){ var lieu = v("onb-exp-lieu"), dt = (lieu.match(/((?:(?:janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre)\s+)?(?:19|20)\d{2}(?:\s*[-–]\s*(?:(?:janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre)\s+)?(?:19|20)\d{2})?)\s*$/i) || ["", ""])[1];
+    L.experiences.push({ id: uid(), poste: v("onb-exp-poste"), entreprise: lieu.replace(dt, "").replace(/[,\s]+$/, ""), dates: dt, details: v("onb-exp-det").split("\n").map(function(x){ return x.trim(); }).filter(Boolean).join("\n"), src: [] }); n++; }
+  v("onb-comp").split(/[,;]/).map(function(x){ return x.trim(); }).filter(Boolean).forEach(function(c){ if(addSkillRaw(c)) n++; });
+  if(v("onb-lang")){ state.profil.langues = v("onb-lang"); n++; }
+  if(!n){ st.textContent = "Écris au moins une réponse."; return; }
+  onBaseChanged(true); persist(); syncPersonUI(); refreshStatusDots();
+  st.textContent = n + " élément(s) ajouté(s) à ta base. Tu peux continuer : l'étape suivante crée ton profil.";
+  ["onb-form-dip", "onb-form-etab", "onb-exp-poste", "onb-exp-lieu", "onb-exp-det", "onb-comp", "onb-lang"].forEach(function(i){ document.getElementById(i).value = ""; });
+}
+function onbOpen(step){
+  onbStep = step || 0; onbRender();
+  var d = document.getElementById("onb-dialog"); if(!d.open) d.showModal();
+  try{ localStorage.setItem(ONB_KEY, "1"); }catch(e){}
+}
+document.getElementById("btn-onb").addEventListener("click", function(){ onbOpen(0); });
+document.getElementById("onb-close").addEventListener("click", function(){ document.getElementById("onb-dialog").close(); });
+document.getElementById("onb-prev").addEventListener("click", function(){ onbStep = Math.max(0, onbStep - (onbStep === 3 ? 1 : 1)); onbRender(); });
+document.getElementById("onb-next").addEventListener("click", function(){
+  if(onbStep >= ONB_STEPS.length - 1){ document.getElementById("onb-dialog").close(); return; }
+  onbStep += (onbStep === 1 ? 2 : 1); onbRender();   // « Passer » saute le questionnaire sans CV
+});
+
 /* ===================== ACCUEIL : relances à faire et premiers pas ===================== */
 var homeDismissed = {};
 function renderHomeStrip(){
@@ -7299,6 +8034,9 @@ function renderHomeStrip(){
     { tab: "annonce", label: "Préparer une candidature", done: state.candidatures.length > 0 || !!(state.annonce.poste || "").trim() }
   ];
   var nDone = steps.filter(function(x){ return x.done; }).length;
+  if(nDone === 0 && !state.profil.premiersPasMasques){
+    html += '<div class="strip" role="region" aria-label="Nouveau ici"><span class="strip-text"><strong>Nouveau ici ?</strong> Le guide en 7 étapes t\'explique l\'atelier, même sans CV ni expérience.</span><button class="btn btn-primary btn-sm" type="button" data-home-guide="1">Ouvrir le guide</button></div>';
+  }
   if(nDone < steps.length && !state.profil.premiersPasMasques){
     html += '<div class="strip" role="region" aria-label="Premiers pas"><span class="strip-text"><strong>Premiers pas</strong> (' + nDone + '/3). Tout reste dans ton navigateur.</span><span class="steps">' +
       steps.map(function(x, i){ return '<span class="step' + (x.done ? " done" : "") + '"><span class="n" aria-hidden="true">' + (x.done ? "✓" : (i + 1)) + '</span><button class="btn btn-ghost btn-sm" type="button" data-home="' + x.tab + '">' + esc(x.label) + '</button></span>'; }).join("") +
@@ -7307,6 +8045,7 @@ function renderHomeStrip(){
   box.innerHTML = html;
   box.querySelectorAll("[data-home]").forEach(function(b){ b.addEventListener("click", function(){ switchTab(b.getAttribute("data-home")); }); });
   box.querySelectorAll("[data-home-dismiss]").forEach(function(b){ b.addEventListener("click", function(){ homeDismissed[b.getAttribute("data-home-dismiss")] = true; renderHomeStrip(); }); });
+  box.querySelectorAll("[data-home-guide]").forEach(function(b){ b.addEventListener("click", function(){ onbOpen(0); }); });
   box.querySelectorAll("[data-home-hide]").forEach(function(b){ b.addEventListener("click", function(){ state.profil.premiersPasMasques = true; persist(); renderHomeStrip(); }); });
 }
 
@@ -7346,6 +8085,7 @@ renderAnalyseCard();
 renderProfilSelect();
 renderProfils();
 renderCertList();
+renderSkillCatsEditor();
 renderSources();
 renderBaseMap();
 refreshIaState();
