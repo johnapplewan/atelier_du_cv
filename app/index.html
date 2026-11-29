@@ -1955,26 +1955,43 @@ function saveFileEverywhere(filename, blob, statusElId){
   });
 }
 
+// Une bande de lignes de pixels est « vide » (blanche) : on peut y couper sans traverser une ligne de texte.
+function canvasBandBlank(ctx, width, height, y, half){
+  var y0 = Math.max(0, Math.floor(y - half)), y1 = Math.min(height, Math.ceil(y + half));
+  if(y1 - y0 < 1) return false;
+  var d = ctx.getImageData(0, y0, width, y1 - y0).data;
+  for(var i = 0; i < d.length; i += 4){ if(d[i + 3] > 0 && (d[i] < 238 || d[i + 1] < 238 || d[i + 2] < 238)) return false; }
+  return true;
+}
+// Choisit la coupure de page : d'abord une fin de bloc connue (`breaks`), vérifiée sur l'image réelle ; sinon le blanc le plus proche au-dessus de la fin de page ;
+// jamais au milieu d'une ligne, même si la mise en page de l'export diffère légèrement de celle mesurée.
+function pickPageCut(ctx, canvas, sy, end, pxPerPage, breaks){
+  var half = Math.max(2, Math.round(PDF_CAPTURE_SCALE * 2)), min = sy + pxPerPage * 0.55, cand = 0, i;
+  var ok = function(y){ try{ return canvasBandBlank(ctx, canvas.width, canvas.height, y, half); }catch(e){ return true; } };
+  for(i = breaks.length - 1; i >= 0; i--){ var b = breaks[i]; if(b > min && b <= end && ok(b)){ cand = b; break; } }
+  if(!cand){ for(var y = end; y > min; y--){ if(ok(y)){ cand = y; break; } } }
+  return cand || end;
+}
+
 // Découpe un long aperçu (capturé en une seule image) sur autant de pages A4 que nécessaire.
 // `breaks` : positions (en pixels du canvas) où une coupure est propre (fin de bloc) ; on coupe
-// au plus proche de la fin de page, sans scinder une ligne ni isoler un titre.
+// au plus proche de la fin de page, sans scinder une ligne ni isoler un titre. Une marge de sécurité
+// (1,5 % de la page) évite qu'une ligne touche le bas de page.
 function addCanvasAsPages(doc, canvas, margin, startNewPage, breaks){
   var pageW = doc.internal.pageSize.getWidth();
   var pageH = doc.internal.pageSize.getHeight();
   var availW = pageW - margin * 2;
   var availH = pageH - margin * 2;
   var scale = availW / canvas.width;
-  var pxPerPage = Math.max(1, Math.floor(availH / scale));
+  var pxPerPage = Math.max(1, Math.floor(availH / scale * 0.985));
   breaks = (breaks || []).slice().sort(function(a, b){ return a - b; });
+  var scan = document.createElement("canvas"); scan.width = canvas.width; scan.height = canvas.height;   // copie lue souvent pour chercher les blancs
+  var ctx = scan.getContext("2d", { willReadFrequently: true }); ctx.drawImage(canvas, 0, 0);
 
   var sy = 0, first = true;
   while(sy < canvas.height - 2){
     var end = Math.min(canvas.height, sy + pxPerPage);
-    if(end < canvas.height){
-      var cand = 0;
-      breaks.forEach(function(b){ if(b > sy + pxPerPage * 0.55 && b <= end) cand = b; });
-      if(cand) end = cand;
-    }
+    if(end < canvas.height){ end = pickPageCut(ctx, canvas, sy, end, pxPerPage, breaks); }
     var sh = end - sy;
     if(startNewPage || !first){ doc.addPage(); }
     first = false;
@@ -4956,7 +4973,7 @@ function cvPageLayout(){
   clone.remove();
   var cuts = [], sy = 0;
   while(total - sy > 2){
-    var end = Math.min(total, sy + pagePx);
+    var end = Math.min(total, sy + pagePx * 0.985);
     if(end < total){ var cand = 0; brk.forEach(function(b){ if(b > sy + pagePx * 0.55 && b <= end) cand = b; }); if(cand) end = cand; cuts.push(end); }
     sy = end;
   }
