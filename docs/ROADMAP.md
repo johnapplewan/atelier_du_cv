@@ -14,6 +14,7 @@ Document vivant : ce qui est fait, ce qui attend un tiers, ce qui reste à faire
 - Assistant IA : clé d'API personnelle facultative (appel direct du navigateur, hors sauvegarde).
 - E-mail d'envoi (cinq types, signature freelance, bonnes pratiques), fiche de préparation à l'entretien, banque d'images de la plaquette.
 - Onglet Règles : mise en avant selon la cible (poids et limites modifiables), principes de communication personnalisables vérifiés dans le CV, la lettre et la plaquette et transmis à l'IA, apprentissage des corrections, références freelance classées selon la cible et le persona.
+- Coupures de page du PDF sans ligne coupée en deux (vérification sur l'image rendue, marge de sécurité, la ligne passe entière à la page suivante).
 - Export PDF vérifié sur un vrai fichier (1, 2 et 3 pages : le nombre de pages du PDF est celui annoncé par l'aperçu) ; captures de la landing refaites (CV et score).
 - Catégories de compétences modifiables (renommer, ajouter, supprimer, choisir par compétence).
 - Miniature de partage 1200 × 630 avec l'accroche de la landing ; guide pas à pas pour les débutants (dont le questionnaire « je n'ai pas de CV »).
