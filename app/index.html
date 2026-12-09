@@ -480,6 +480,24 @@
 <body>
 
 <noscript><p style="padding:16px;">Atelier Candidature a besoin de JavaScript pour fonctionner. Vos données restent dans votre navigateur.</p></noscript>
+<dialog id="sync-dialog" aria-labelledby="sync-title" style="max-width:680px;width:94vw;border:1px solid var(--border-strong);border-radius:12px;background:var(--surface);color:var(--ink-900);padding:22px;">
+  <h3 id="sync-title" style="margin:0 0 6px;font-size:19px;">Sauvegarde et autre appareil</h3>
+  <p class="hint" style="margin:0 0 12px;">Tes données sont dans ce navigateur : un téléphone ou un autre ordinateur ne les voit pas. Exporte-les ici, envoie le fichier, importe-le là-bas. Une copie n'est pas une synchronisation : après le transfert, chaque appareil évolue de son côté, et un nouvel import les rapproche.</p>
+  <span class="eyebrow">1. Exporter</span>
+  <div class="field" style="margin-top:6px;"><label class="hint" style="display:flex;gap:6px;align-items:center;"><input type="radio" name="sync-scope" value="one" checked> La personne active</label>
+    <label class="hint" style="display:flex;gap:6px;align-items:center;"><input type="radio" name="sync-scope" value="all"> Toutes les personnes de cet appareil</label></div>
+  <div class="field"><label for="sync-pass">Mot de passe (facultatif)</label><input type="password" id="sync-pass" autocomplete="new-password" placeholder="Chiffre le fichier dans ton navigateur">
+    <p class="hint" style="margin:4px 0 0;">Le fichier contient tes données personnelles (nom, coordonnées, parcours). Avec un mot de passe, il est chiffré avant d'être enregistré. Si tu l'oublies, la sauvegarde est perdue : l'atelier ne peut pas la déchiffrer.</p></div>
+  <div class="toolbar-row"><button class="btn btn-primary btn-sm" id="sync-share" type="button">Envoyer à mon téléphone</button><button class="btn btn-sm" id="sync-download" type="button">Télécharger le fichier</button><button class="btn btn-ghost btn-sm" id="sync-copy" type="button">Copier le texte</button></div>
+  <p class="hint" id="sync-status" style="margin:8px 0 14px;"></p>
+  <span class="eyebrow">2. Importer</span>
+  <div class="field" style="margin-top:6px;"><label for="sync-file">Fichier de sauvegarde</label><input type="file" id="sync-file" accept="application/json,.json,.atelier,text/plain"></div>
+  <div class="field"><label for="sync-paste">… ou texte collé</label><textarea id="sync-paste" style="min-height:56px;" placeholder="Colle ici le texte copié depuis l'autre appareil"></textarea></div>
+  <div class="field"><label for="sync-import-pass">Mot de passe du fichier (s'il est chiffré)</label><input type="password" id="sync-import-pass" autocomplete="off"></div>
+  <div class="toolbar-row"><button class="btn btn-sm" id="sync-read" type="button">Lire la sauvegarde</button></div>
+  <div id="sync-preview" style="margin-top:10px;"></div>
+  <div class="toolbar-row" style="margin-top:14px;justify-content:flex-end;"><button class="btn btn-ghost btn-sm" id="sync-close" type="button">Fermer</button></div>
+</dialog>
 <dialog id="onb-dialog" aria-labelledby="onb-title" style="max-width:640px;width:94vw;border:1px solid var(--border-strong);border-radius:12px;background:var(--surface);color:var(--ink-900);padding:22px;">
   <div id="onb-progress" class="hint" style="margin:0 0 6px;"></div>
   <h3 id="onb-title" style="margin:0 0 10px;font-size:19px;"></h3>
@@ -575,9 +593,7 @@
     <button class="btn btn-ghost btn-sm" id="btn-dup-dossier" title="Partir de cette candidature pour une annonce voisine">Dupliquer</button>
     <button class="btn btn-ghost btn-sm" id="btn-del-dossier">Supprimer</button>
     <span class="spacer"></span>
-    <button class="btn btn-ghost btn-sm" id="btn-backup" title="Télécharge la base et les candidatures de cette personne dans un fichier sur ton ordinateur">Sauvegarder</button>
-    <button class="btn btn-ghost btn-sm" id="btn-restore">Restaurer…</button>
-    <input type="file" id="restore-file" accept="application/json,.json" style="display:none">
+    <button class="btn btn-ghost btn-sm" id="btn-sync" title="Sauvegarder, ou retrouver tes données sur un autre appareil (téléphone, autre ordinateur)">Sauvegarde · autre appareil</button>
   </div>
   <div class="topbar-status-row">
     <span class="download-status" id="export-cv-lettre-status"></span>
@@ -1781,7 +1797,7 @@ function syncCurrentDossier(){
   try{ src = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null"); }catch(e){}
   state.people = [];
   if(src && Array.isArray(src.people) && src.people.length){
-    src.people.forEach(function(p){ state.people.push({ id: p.id || uid(), nom: p.nom || "", data: p.data || {} }); });
+    src.people.forEach(function(p){ state.people.push({ id: p.id || uid(), nom: p.nom || "", data: p.data || {}, modifiedAt: p.modifiedAt || 0, _h: p._h || "" }); });
   } else {
     state.people.push({ id: uid(), nom: "", data: (src && typeof src === "object") ? src : {} });
   }
@@ -1793,6 +1809,7 @@ function persist(){
     syncCurrentDossier();
     var person = currentPerson();
     person.data = { profils: state.profils, profil: state.profil, library: state.library, candidatures: state.candidatures, dossiers: state.dossiers, currentId: state.currentId };
+    var h = djb2(JSON.stringify(person.data)); if(person._h !== h){ person._h = h; person.modifiedAt = Date.now(); }   // date de dernière modification réelle (sert à la fusion entre appareils)
     localStorage.setItem(STORAGE_KEY, JSON.stringify({ version: 4, people: state.people, currentPersonId: state.currentPersonId }));
   }catch(e){}
 }
@@ -2132,7 +2149,7 @@ wireExportButton("btn-export-all", "export-all-status",
 
 document.getElementById("btn-reset").addEventListener("click", function(){
   if(!confirm("Effacer toutes les informations saisies (bibliothèque comprise) et repartir d'un dossier vide ?")) return;
-  try{ localStorage.removeItem("atelier-candidature-v2"); localStorage.removeItem("atelier-candidature-ia-pref"); localStorage.removeItem("atelier-candidature-onb"); }catch(e){}
+  try{ localStorage.removeItem("atelier-candidature-v2"); localStorage.removeItem("atelier-candidature-ia-pref"); localStorage.removeItem("atelier-candidature-onb"); localStorage.removeItem("atelier-candidature-meta"); }catch(e){}
   location.reload();
 });
 
@@ -7311,38 +7328,145 @@ document.getElementById("btn-del-person").addEventListener("click", function(){
   syncPersonUI(); persist();
 });
 
-// Sauvegarde / restauration : un fichier .json de la personne active, stocké sur ton ordinateur, rien ne transite par un serveur.
-document.getElementById("btn-backup").addEventListener("click", function(){
+/* ===================== SAUVEGARDE ET AUTRE APPAREIL ===================== */
+// Un fichier (ou un texte) exporté d'un appareil, importé sur un autre. Rien ne transite par un serveur ; chiffrement facultatif dans le navigateur.
+var META_KEY = "atelier-candidature-meta";   // dernière sauvegarde (hors sauvegarde, effacée par « Tout effacer »)
+function metaGet(){ try{ return JSON.parse(localStorage.getItem(META_KEY) || "{}") || {}; }catch(e){ return {}; } }
+function metaSet(o){ try{ localStorage.setItem(META_KEY, JSON.stringify(Object.assign(metaGet(), o))); }catch(e){} }
+function b64enc(buf){ var u = new Uint8Array(buf), s = "", i; for(i = 0; i < u.length; i += 8192){ s += String.fromCharCode.apply(null, u.subarray(i, i + 8192)); } return btoa(s); }
+function b64dec(str){ var s = atob(str), u = new Uint8Array(s.length), i; for(i = 0; i < s.length; i++){ u[i] = s.charCodeAt(i); } return u; }
+function syncKey(pass, salt){
+  return crypto.subtle.importKey("raw", new TextEncoder().encode(pass), "PBKDF2", false, ["deriveKey"]).then(function(km){
+    return crypto.subtle.deriveKey({ name: "PBKDF2", salt: salt, iterations: 250000, hash: "SHA-256" }, km, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+  });
+}
+function syncEncrypt(text, pass){
+  var salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+  return syncKey(pass, salt).then(function(k){ return crypto.subtle.encrypt({ name: "AES-GCM", iv: iv }, k, new TextEncoder().encode(text)); }).then(function(ct){
+    return JSON.stringify({ app: "atelier-candidature", version: 5, enc: true, kdf: "PBKDF2-SHA256-250000", salt: b64enc(salt), iv: b64enc(iv), data: b64enc(ct) });
+  });
+}
+function syncDecrypt(env, pass){
+  return syncKey(pass, b64dec(env.salt)).then(function(k){ return crypto.subtle.decrypt({ name: "AES-GCM", iv: b64dec(env.iv) }, k, b64dec(env.data)); }).then(function(pt){ return new TextDecoder().decode(pt); });
+}
+// Contenu à exporter : version 5 = liste de personnes avec leur identifiant (sert à les reconnaître sur l'autre appareil).
+function syncExportText(scope){
   persist();
-  var p = currentPerson();
-  var data = JSON.stringify({ app: "atelier-candidature", version: 4, exportedAt: new Date().toISOString(), nom: personLabel(p),
-    data: { profils: state.profils, profil: state.profil, library: state.library, candidatures: state.candidatures, dossiers: state.dossiers, currentId: state.currentId } }, null, 1);
-  var blob = new Blob([data], { type: "application/json" });
-  var a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = "atelier-candidature-" + fileSafe(personLabel(p)) + "-" + todayISO() + ".json";
-  document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(function(){ URL.revokeObjectURL(a.href); }, 2000);
+  var list = scope === "all" ? state.people : [currentPerson()];
+  return JSON.stringify({ app: "atelier-candidature", version: 5, exportedAt: new Date().toISOString(),
+    people: list.map(function(p){ return { id: p.id, nom: personLabel(p), modifiedAt: p.modifiedAt || 0, data: p.data }; }) });
+}
+function syncScope(){ var r = document.querySelector('input[name="sync-scope"]:checked'); return r ? r.value : "one"; }
+function syncPayload(){
+  var pass = document.getElementById("sync-pass").value, text = syncExportText(syncScope());
+  return pass ? syncEncrypt(text, pass) : Promise.resolve(text);
+}
+function syncFileName(){ return "atelier-candidature-" + (syncScope() === "all" ? "toutes-les-personnes" : fileSafe(personLabel(currentPerson()))) + "-" + todayISO() + ".atelier"; }
+function syncSay(t){ document.getElementById("sync-status").textContent = t; }
+function syncDone(msg){ metaSet({ lastBackupAt: Date.now() }); syncSay(msg); renderHomeStrip(); }
+document.getElementById("btn-sync").addEventListener("click", function(){ syncSay(""); document.getElementById("sync-preview").innerHTML = ""; var d = document.getElementById("sync-dialog"); if(!d.open) d.showModal(); });
+document.getElementById("sync-close").addEventListener("click", function(){ document.getElementById("sync-dialog").close(); });
+document.getElementById("sync-download").addEventListener("click", function(){
+  syncPayload().then(function(t){ saveFileEverywhere(syncFileName(), new Blob([t], { type: "application/json" }), "sync-status"); syncDone("Fichier enregistré. " + (document.getElementById("sync-pass").value ? "Il est chiffré : garde le mot de passe." : "Il n'est pas chiffré : garde-le en lieu sûr.")); }, function(){ syncSay("Le chiffrement a échoué dans ce navigateur."); });
 });
-document.getElementById("btn-restore").addEventListener("click", function(){ document.getElementById("restore-file").click(); });
-document.getElementById("restore-file").addEventListener("change", function(e){
-  var f = e.target.files && e.target.files[0]; if(!f) return;
-  var r = new FileReader();
-  r.onload = function(){
-    try{
-      var raw = JSON.parse(r.result);
-      var data = raw && raw.data ? raw.data : raw;          // version 4 ou ancien format
-      if(!data || !(Array.isArray(data.dossiers) || data.library || data.profil)) throw new Error("format");
-      persist();
-      var id = uid();
-      state.people.push({ id: id, nom: ((raw && raw.nom) || (data.profil && data.profil.nom) || "Restaurée") + " (restaurée)", data: data });
-      loadPerson(id);
-      syncPersonUI(); persist();
-    }catch(err){ alert("Ce fichier n'est pas une sauvegarde de l'atelier."); }
-  };
-  r.readAsText(f);
-  e.target.value = "";
+document.getElementById("sync-share").addEventListener("click", function(){
+  syncPayload().then(function(t){
+    var file = null; try{ file = new File([t], syncFileName(), { type: "application/json" }); }catch(e){}
+    if(file && navigator.canShare && navigator.canShare({ files: [file] }) && navigator.share){
+      return navigator.share({ files: [file], title: "Sauvegarde Atelier Candidature" }).then(function(){ syncDone("Envoyé. Sur l'autre appareil : ouvre l'atelier, « Sauvegarde · autre appareil », puis importe le fichier."); }, function(e){ if(e && e.name === "AbortError") syncSay("Envoi annulé."); else throw e; });
+    }
+    saveFileEverywhere(syncFileName(), new Blob([t], { type: "application/json" }), "sync-status");
+    syncDone("Le partage direct n'existe pas sur cet appareil : le fichier est téléchargé. Envoie-le toi-même (e-mail, messagerie, cloud), puis importe-le sur l'autre appareil.");
+  }).catch(function(){ syncSay("Le partage a échoué : télécharge le fichier à la place."); });
 });
+document.getElementById("sync-copy").addEventListener("click", function(){
+  syncPayload().then(function(t){
+    return (navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(t) : Promise.reject()).then(function(){ syncDone("Texte copié (" + Math.round(t.length / 1024) + " Ko). Colle-le dans l'autre appareil, champ « texte collé »."); });
+  }).catch(function(){ syncSay("La copie a échoué : télécharge le fichier à la place."); });
+});
+
+var syncPending = null;
+function syncCounts(d){
+  d = d || {}; var L = d.library || {}, fl = ((d.profil || {}).freelanceProjets || []);
+  return { cand: (d.candidatures || []).length, dos: (d.dossiers || []).length, exp: (L.experiences || []).length, form: (L.formations || []).length, prof: (d.profils || []).length, proj: fl.length };
+}
+function syncCountsText(c){ return c.exp + " expérience(s), " + c.form + " formation(s), " + c.prof + " profil(s), " + c.cand + " candidature(s) suivie(s), " + c.dos + " candidature(s) en cours" + (c.proj ? ", " + c.proj + " projet(s) freelance" : ""); }
+// Lit un fichier ou un texte : accepte la version 5 (chiffrée ou non) et les anciennes sauvegardes (version 4, une seule personne).
+function syncParse(text, pass){
+  var raw; try{ raw = JSON.parse(text); }catch(e){ return Promise.reject(new Error("format")); }
+  if(raw && raw.enc){
+    if(!pass) return Promise.reject(new Error("mot de passe"));
+    return syncDecrypt(raw, pass).then(function(t){ return syncParse(t, ""); }, function(){ throw new Error("mauvais mot de passe"); });
+  }
+  var people;
+  if(raw && Array.isArray(raw.people)) people = raw.people;
+  else { var data = raw && raw.data ? raw.data : raw; if(!data || !(Array.isArray(data.dossiers) || data.library || data.profil)) return Promise.reject(new Error("format")); people = [{ id: null, nom: (raw && raw.nom) || (data.profil && data.profil.nom) || "Sauvegarde", modifiedAt: raw && raw.exportedAt ? Date.parse(raw.exportedAt) || 0 : 0, data: data }]; }
+  people = people.filter(function(p){ return p && p.data; });
+  if(!people.length) return Promise.reject(new Error("format"));
+  return Promise.resolve({ exportedAt: raw.exportedAt || "", people: people });
+}
+function syncRead(){
+  var f = document.getElementById("sync-file").files[0], pasted = document.getElementById("sync-paste").value.trim(), pass = document.getElementById("sync-import-pass").value, box = document.getElementById("sync-preview");
+  var getText = f ? new Promise(function(res, rej){ var r = new FileReader(); r.onload = function(){ res(r.result); }; r.onerror = rej; r.readAsText(f); }) : Promise.resolve(pasted);
+  getText.then(function(t){ if(!t) throw new Error("vide"); return syncParse(t, pass); }).then(function(res){ syncPending = res; syncRenderPreview(); }, function(e){
+    syncPending = null;
+    box.innerHTML = '<p class="hint">' + ({ "vide": "Choisis un fichier ou colle le texte de la sauvegarde.", "mot de passe": "Ce fichier est chiffré : saisis son mot de passe.", "mauvais mot de passe": "Mot de passe incorrect, ou fichier abîmé.", "format": "Ce fichier n'est pas une sauvegarde de l'atelier." }[e && e.message] || "Lecture impossible.") + '</p>';
+  });
+}
+document.getElementById("sync-read").addEventListener("click", syncRead);
+function syncRenderPreview(){
+  var box = document.getElementById("sync-preview"), P = syncPending; if(!P) return;
+  var rows = P.people.map(function(ip, i){
+    var local = state.people.find(function(x){ return ip.id && x.id === ip.id; }) || state.people.find(function(x){ return !ip.id && norm(personLabel(x)) === norm(ip.nom || ""); });
+    var opts = '<option value="add">Ajouter comme nouvelle personne</option>' + state.people.map(function(x){ return '<option value="merge:' + x.id + '"' + (local && local.id === x.id ? " selected" : "") + '>Fusionner avec « ' + esc(personLabel(x)) + ' »</option><option value="replace:' + x.id + '">Remplacer « ' + esc(personLabel(x)) + ' »</option>'; }).join("");
+    var c = syncCounts(ip.data), lc = local ? syncCounts(local.data) : null;
+    return '<div class="exp-block"><strong>' + esc(ip.nom || "Sans nom") + '</strong><p class="hint" style="margin:4px 0;">Dans le fichier : ' + esc(syncCountsText(c)) + (ip.modifiedAt ? " (modifié le " + new Date(ip.modifiedAt).toLocaleDateString("fr-FR") + ")" : "") + '.<br>' + (lc ? "Sur cet appareil : " + esc(syncCountsText(lc)) + (local.modifiedAt ? " (modifié le " + new Date(local.modifiedAt).toLocaleDateString("fr-FR") + ")" : "") + "." : "Cette personne n'existe pas sur cet appareil.") + '</p>' +
+      '<select data-sync-act="' + i + '" aria-label="Que faire de ' + esc(ip.nom || "cette personne") + '">' + (local ? opts : opts.replace('<option value="add">', '<option value="add" selected>')) + '</select></div>';
+  }).join("");
+  box.innerHTML = '<p class="hint" style="margin:0 0 6px;">Sauvegarde du ' + (P.exportedAt ? new Date(P.exportedAt).toLocaleDateString("fr-FR") : "date inconnue") + ' : ' + P.people.length + ' personne(s). <strong>Fusionner</strong> garde tout ce qui existe des deux côtés (la version du fichier ou de cet appareil la plus récente l\'emporte en cas de conflit) ; <strong>Remplacer</strong> efface la version de cet appareil.</p>' + rows +
+    '<div class="toolbar-row"><button class="btn btn-primary btn-sm" id="sync-apply" type="button">Importer</button><span class="hint" id="sync-apply-status"></span></div>';
+  document.getElementById("sync-apply").addEventListener("click", syncApply);
+}
+function unionById(a, b, key, preferB){
+  key = key || "id"; var out = [], seen = {};
+  (preferB ? b : a || []).concat(preferB ? a : b || []).forEach(function(x){ var k = x && x[key]; if(k === undefined || !seen[k]){ if(k !== undefined) seen[k] = 1; out.push(x); } });
+  return out;
+}
+// Fusion de deux personnes (même identité) : union par identifiant ; en conflit, la version la plus récemment modifiée l'emporte.
+function mergePersonData(localP, inP){
+  var L = normPersonData(localP.data), I = normPersonData(inP.data), incomingNewer = (inP.modifiedAt || 0) > (localP.modifiedAt || 0);
+  var A = incomingNewer ? I : L, B = incomingNewer ? L : I;   // A l'emporte en cas de conflit
+  var libKeys = ["experiences", "formations", "competences", "sections", "certifications", "sources", "lettresArchive", "annexeItems"], lib = Object.assign({}, B.library, A.library);
+  libKeys.forEach(function(k){ lib[k] = unionById(A.library[k] || [], B.library[k] || [], "id", false); });
+  var profil = Object.assign({}, B.profil, A.profil);
+  profil.atouts = Array.from(new Set((A.profil.atouts || []).concat(B.profil.atouts || [])));
+  var pj = unionById(A.profil.freelanceProjets || [], B.profil.freelanceProjets || [], "id", false);
+  pj.forEach(function(x){ var o = ((B.profil.freelanceProjets || []).concat(A.profil.freelanceProjets || [])).filter(function(y){ return y.id === x.id; }); x.propositions = unionById(x.propositions || [], [].concat.apply([], o.map(function(y){ return y.propositions || []; })), "id", false); });
+  if(pj.length) profil.freelanceProjets = pj;
+  var ra = A.profil.regles || {}, rb = B.profil.regles || {};
+  if(ra.corrections || rb.corrections){ profil.regles = Object.assign({}, rb, ra); profil.regles.corrections = unionById(ra.corrections || [], rb.corrections || [], "id", false); }
+  if(A.profil.skillCats || B.profil.skillCats) profil.skillCats = unionById(A.profil.skillCats || [], B.profil.skillCats || [], "key", false);
+  profil.skillCatLabels = Object.assign({}, B.profil.skillCatLabels, A.profil.skillCatLabels);
+  return { profils: unionById(A.profils, B.profils, "id", false), profil: profil, library: lib, candidatures: unionById(A.candidatures, B.candidatures, "id", false),
+    dossiers: unionById(A.dossiers, B.dossiers, "id", false), currentId: L.currentId || A.currentId };
+}
+function syncApply(){
+  var P = syncPending; if(!P) return;
+  persist();
+  var lastId = null, nAdd = 0, nRep = 0, nMerge = 0;
+  document.querySelectorAll("[data-sync-act]").forEach(function(sel){
+    var ip = P.people[+sel.getAttribute("data-sync-act")], act = sel.value.split(":"), t = act[1] && state.people.find(function(x){ return x.id === act[1]; });
+    if(act[0] === "add"){ var id = ip.id && !state.people.some(function(x){ return x.id === ip.id; }) ? ip.id : uid(); state.people.push({ id: id, nom: ip.nom || "", data: ip.data, modifiedAt: ip.modifiedAt || Date.now(), _h: "" }); lastId = id; nAdd++; }
+    else if(act[0] === "replace" && t){ t.data = ip.data; t.nom = ip.nom || t.nom; t.modifiedAt = ip.modifiedAt || Date.now(); t._h = ""; lastId = t.id; nRep++; }
+    else if(act[0] === "merge" && t){ t.data = mergePersonData(t, ip); t.modifiedAt = Date.now(); t._h = ""; lastId = t.id; nMerge++; }
+  });
+  if(!lastId){ document.getElementById("sync-apply-status").textContent = "Rien à importer."; return; }
+  loadPerson(lastId); syncPersonUI(); persist();
+  syncPending = null;
+  document.getElementById("sync-preview").innerHTML = '<p class="hint">Importé : ' + nAdd + " ajout(s), " + nMerge + " fusion(s), " + nRep + " remplacement(s). La personne importée est maintenant ouverte.</p>";
+  document.getElementById("sync-file").value = ""; document.getElementById("sync-paste").value = ""; document.getElementById("sync-import-pass").value = "";
+  syncSay("");
+}
 
 /* ===================== CONTRÔLE DE STYLE DE LA LETTRE (heuristique locale) ===================== */
 // Port en JavaScript de l'analyseur de style de la méthode d'humanisation : repère les marques d'écriture automatique.
@@ -7995,7 +8119,9 @@ var ONB_STEPS = [
   { t: "Vérifie ton CV", body: function(){ return '<p>Dans <strong>CV</strong>, tu vois le CV composé pour cette candidature. Trois repères :</p><ul style="padding-left:18px;"><li><strong>Le score</strong> et l\'écart avec l\'annonce. Les mots « dans ta base, pas sur ce CV » se rajoutent d\'un clic ; ceux « absents de ta base » ne se mettent que si tu les maîtrises vraiment.</li><li><strong>La longueur</strong> : vert jusqu\'à 2 pages, jaune 3, orange 4, rouge au-delà. Les traits rouges montrent où le PDF coupe.</li><li><strong>« À qui s\'adresse ce CV ? »</strong> : change de profil ou de poste visé et le CV se recompose.</li></ul><p class="hint">Tu peux cliquer dans le CV pour corriger un mot.</p>' +
       '<button class="btn btn-sm" type="button" data-onb-go="cv">Aller au CV</button>'; } },
   { t: "Lettre, envoi et suivi", body: function(){ return '<p><strong>Lettre</strong> : un texte sur mesure à relire et adapter à ta voix. <strong>E-mail</strong> : le message d\'envoi avec les bonnes pièces jointes. <strong>Candidatures</strong> : chaque envoi y est suivi, avec une relance à 10 jours. <strong>Entretien</strong> : une fiche pour te préparer.</p>' +
-      '<p class="hint">Télécharge le CV et la lettre en PDF avec « CV + Lettre (PDF) » en haut de la page. Le bouton « Guide » te ramène ici à tout moment.</p><button class="btn btn-primary btn-sm" type="button" data-onb-go="base">Commencer avec ma base</button>'; } }
+      '<p class="hint">Télécharge le CV et la lettre en PDF avec « CV + Lettre (PDF) » en haut de la page. Le bouton « Guide » te ramène ici à tout moment.</p><button class="btn btn-sm" type="button" data-onb-go="base">Commencer avec ma base</button>'; } },
+  { t: "Utiliser ton téléphone ou un autre ordinateur", body: function(){ return '<p>Tes données restent dans <strong>ce navigateur</strong> : sur un autre appareil, l\'atelier est vide. Pour les retrouver :</p><ol style="padding-left:20px;"><li>Ici, ouvre <strong>Sauvegarde · autre appareil</strong> et choisis « Envoyer à mon téléphone » (ou « Télécharger le fichier »).</li><li>Mets un mot de passe si tu envoies le fichier par e-mail ou messagerie.</li><li>Sur l\'autre appareil, ouvre l\'atelier, puis la même boîte, et importe le fichier.</li></ol><p class="hint">C\'est une copie, pas une synchronisation : refais le transfert quand tu veux rapprocher les deux appareils. Une version avec compte et synchronisation automatique est à l\'étude.</p>' +
+      '<button class="btn btn-primary btn-sm" type="button" data-onb-sync="1">Ouvrir la sauvegarde</button>'; } }
 ];
 function onbRender(){
   var st = ONB_STEPS[onbStep]; if(!st) return;
@@ -8007,6 +8133,7 @@ function onbRender(){
   body.querySelectorAll("[data-onb-go]").forEach(function(b){ b.addEventListener("click", function(){ document.getElementById("onb-dialog").close(); switchTab(b.getAttribute("data-onb-go")); }); });
   body.querySelectorAll("[data-onb-step]").forEach(function(b){ b.addEventListener("click", function(){ onbStep = +b.getAttribute("data-onb-step"); onbRender(); }); });
   var add = document.getElementById("onb-add"); if(add) add.addEventListener("click", onbAddFromForm);
+  body.querySelectorAll("[data-onb-sync]").forEach(function(b){ b.addEventListener("click", function(){ document.getElementById("onb-dialog").close(); document.getElementById("btn-sync").click(); }); });
 }
 // Réponses du guide ajoutées à la base : formation, une expérience, compétences, langues. Rien n'est inventé : seulement ce que la personne a écrit.
 function onbAddFromForm(){
@@ -8051,8 +8178,13 @@ function renderHomeStrip(){
     { tab: "annonce", label: "Préparer une candidature", done: state.candidatures.length > 0 || !!(state.annonce.poste || "").trim() }
   ];
   var nDone = steps.filter(function(x){ return x.done; }).length;
+  var last = metaGet().lastBackupAt || 0, age = last ? Math.floor((Date.now() - last) / 86400000) : null;
+  if((L.experiences.length || L.formations.length) && (age === null || age >= 14) && !homeDismissed.backup){
+    html += '<div class="strip" role="status"><span class="strip-text"><strong>' + (age === null ? "Aucune sauvegarde." : "Dernière sauvegarde il y a " + age + " jours.") + '</strong> Une sauvegarde protège ton travail et sert à ouvrir l\'atelier sur ton téléphone.</span>' +
+      '<button class="btn btn-sm btn-primary" type="button" data-home-sync="1">Sauvegarder</button><button class="btn btn-ghost btn-sm" type="button" data-home-dismiss="backup">Plus tard</button></div>';
+  }
   if(nDone === 0 && !state.profil.premiersPasMasques){
-    html += '<div class="strip" role="region" aria-label="Nouveau ici"><span class="strip-text"><strong>Nouveau ici ?</strong> Le guide en 7 étapes t\'explique l\'atelier, même sans CV ni expérience.</span><button class="btn btn-primary btn-sm" type="button" data-home-guide="1">Ouvrir le guide</button></div>';
+    html += '<div class="strip" role="region" aria-label="Nouveau ici"><span class="strip-text"><strong>Nouveau ici ?</strong> Le guide en 8 étapes t\'explique l\'atelier, même sans CV ni expérience.</span><button class="btn btn-primary btn-sm" type="button" data-home-guide="1">Ouvrir le guide</button></div>';
   }
   if(nDone < steps.length && !state.profil.premiersPasMasques){
     html += '<div class="strip" role="region" aria-label="Premiers pas"><span class="strip-text"><strong>Premiers pas</strong> (' + nDone + '/3). Tout reste dans ton navigateur.</span><span class="steps">' +
@@ -8062,6 +8194,7 @@ function renderHomeStrip(){
   box.innerHTML = html;
   box.querySelectorAll("[data-home]").forEach(function(b){ b.addEventListener("click", function(){ switchTab(b.getAttribute("data-home")); }); });
   box.querySelectorAll("[data-home-dismiss]").forEach(function(b){ b.addEventListener("click", function(){ homeDismissed[b.getAttribute("data-home-dismiss")] = true; renderHomeStrip(); }); });
+  box.querySelectorAll("[data-home-sync]").forEach(function(b){ b.addEventListener("click", function(){ document.getElementById("btn-sync").click(); }); });
   box.querySelectorAll("[data-home-guide]").forEach(function(b){ b.addEventListener("click", function(){ onbOpen(0); }); });
   box.querySelectorAll("[data-home-hide]").forEach(function(b){ b.addEventListener("click", function(){ state.profil.premiersPasMasques = true; persist(); renderHomeStrip(); }); });
 }
