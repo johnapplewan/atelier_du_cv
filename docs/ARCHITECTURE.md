@@ -36,7 +36,7 @@ Principes de conception à conserver :
 | `assets/og/` | Miniature de partage (réseaux sociaux, WhatsApp, messageries) : `atelier-candidature.jpg` (1200 × 630, environ 100 Ko, accroche de la landing en grand), référencée par `og:image` et `twitter:image` de `index.html`, `tarifs/index.html` et `app/index.html` ; `modele.html` en est la source (à ouvrir depuis la racine du site et à capturer en 1200 × 630 pour la régénérer ; garder la même accroche que le `h1` de la landing). |
 | `assets/plaquette/` | Banque d'images de la plaquette (JPEG, servis tels quels) ; `README.md` du dossier : nommage, formats, règles. Liste des fichiers proposés dans l'application : `PQ_PHOTOS` (`index.html`). |
 | `functions/api/*.js` | Cloudflare Pages Functions (côté serveur, voir §7). |
-| `functions/api/sync/[[path]].js`, `functions/api/sync/schema.sql` | Relais de synchronisation chiffrée (D1 + R2), désactivé tant que `SYNC_ENABLED` n'est pas à `1`. |
+| `functions/api/sync/[[path]].js`, `functions/api/sync/schema.sql` | Relais de synchronisation chiffrée (D1 seule), désactivé tant que `SYNC_ENABLED` n'est pas à `1`. |
 | `prompts.js` | Méthodes d'écriture données à l'assistant IA (lettre RAPOS, règles d'humanisation, reformulation du CV). Chargé avant le script principal. Référence lisible : `docs/METHODE-LETTRE-RAPOS.md`. |
 | `legal/` | Pages légales statiques : mentions légales, confidentialité, CGU, accessibilité (`config.js` = identité de l'éditeur à compléter, `legal.css` = style propre). |
 | `_headers` | En-têtes de sécurité Cloudflare Pages (CSP restrictive, HSTS, X-Frame-Options…). |
@@ -57,7 +57,7 @@ Navigateur (localStorage)  ←→  app/index.html (état + moteurs de compositio
         │                              │
         │                              ├─ /api/annonce     → page d'une offre (lecture par lien)
         │                              ├─ /api/lieu        → API Adresse (communes)
-        │                              ├─ /api/sync/*      → relais de synchronisation chiffrée de bout en bout (D1 + R2, bêta ; ne voit que du texte chiffré)
+        │                              ├─ /api/sync/*      → relais de synchronisation chiffrée de bout en bout (D1, bêta ; ne voit que du texte chiffré)
         │                              ├─ /api/entreprises → API Recherche d'entreprises (data.gouv.fr)
         │                              ├─ /api/alternance  → API La bonne alternance (offres d'alternance, clé côté serveur)
         │                              ├─ /api/jobspipe    → API JobsPipe (offres tous contrats, phase de test, clé PIPE_KEY côté serveur)
@@ -225,7 +225,7 @@ Dossier (une candidature en cours) = { id, titre, titreAuto, candidatureId,
 | Route | Paramètres | Renvoie | Données transmises |
 |---|---|---|---|
 | `/api/annonce` | `url` | Titre, entreprise, lieu, contrat, salaire, description (JSON-LD `JobPosting`, sinon texte de la page) ; refuse les adresses internes ; échec clair si le site bloque | L'URL |
-| `/api/sync/*` | `ping` (GET, sans erreur HTTP : `enabled`), `space` (création, preuve de travail 14 bits), `pair/start`, `pair/join`, `pair/poll`, `pair/:id`, `pair/approve`, `pair/deny`, `head`, `key`, `rev` (PUT avec `If-Match`, 8 Mo au plus, une écriture par 5 s, 5 révisions conservées) et `rev/:n` ou `rev/head` (GET), `device/:id` (PUT renommer), `device/self` (DELETE quitter), `revoke` (nouvelle époque et nouvelle clé), `recover`, `space` (DELETE) | Octets chiffrés par les appareils, clés publiques, noms d'appareils chiffrés ; requêtes signées (ECDSA P-256) ; le serveur ne voit ni contenu, ni clé d'espace. Liaisons `SYNC_DB` (D1), `SYNC_BUCKET` (R2), variable `SYNC_ENABLED = 1`. |
+| `/api/sync/*` | `ping` (GET, sans erreur HTTP : `enabled`), `space` (création, preuve de travail 14 bits), `pair/start`, `pair/join`, `pair/poll`, `pair/:id`, `pair/approve`, `pair/deny`, `head`, `key`, `rev` (PUT avec `If-Match`, 8 Mo au plus, une écriture par 5 s, 5 révisions conservées) et `rev/:n` ou `rev/head` (GET), `device/:id` (PUT renommer), `device/self` (DELETE quitter), `revoke` (nouvelle époque et nouvelle clé), `recover`, `space` (DELETE) | Octets chiffrés par les appareils, clés publiques, noms d'appareils chiffrés ; requêtes signées (ECDSA P-256) ; le serveur ne voit ni contenu, ni clé d'espace. Liaison `SYNC_DB` (D1), variable `SYNC_ENABLED = 1` ; les révisions chiffrées sont découpées en morceaux de 1 Mo (table `chunks`, variable facultative `SYNC_CHUNK_BYTES`), écrites dans le même lot que la ligne `revisions`. |
 | `/api/lieu` | `q` | Communes (libellé, code postal, code INSEE, département, latitude, longitude) | Le nom saisi (API Adresse) |
 | `/api/entreprises` | `naf`, `lat`/`lon`/`radius` ou `dep`, `taille`, `page` | 20 entreprises actives (nom, activité, effectif, ville, fiche) | Secteur, zone, taille (API Recherche d'entreprises) |
 | `/api/jobspipe` | `q` (mots-clés séparés par des virgules, 5 au plus), `ville` (facultatif), `jours` (1 à 90, défaut 30) | Offres tous contrats normalisées, 7 au plus (les plus récentes, pour limiter les crédits) (`results[]` mêmes champs que `/api/alternance`, `source: "jobspipe"`, `salaire`) et `creditsRestants` ; cache 15 min ; coupé si `PIPE_KEY` absente ou `JOBSPIPE_OFF = 1` | Mots-clés et commune (API JobsPipe, variable `PIPE_KEY`) ; phase de test : une clé unique, plan gratuit de 1 000 crédits |

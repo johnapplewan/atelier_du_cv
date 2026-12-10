@@ -2,7 +2,7 @@
 // Le serveur ne reçoit que du texte chiffré par les appareils (AES-GCM) : ni contenu, ni clé de l'espace, ni nom d'appareil en clair
 // (sauf le nom proposé par un appareil qui demande à rejoindre, effacé dès que l'appairage est terminé).
 // Il voit : adresse IP, identifiant d'espace (aléatoire), clés publiques des appareils, tailles et dates.
-// Liaisons Cloudflare à créer dans le projet Pages : SYNC_DB (D1), SYNC_BUCKET (R2) ; variable SYNC_ENABLED = 1.
+// Liaison Cloudflare à créer dans le projet Pages : SYNC_DB (D1) ; variable SYNC_ENABLED = 1. Pas de R2 : les révisions chiffrées sont découpées en morceaux de 1 Mo dans la table `chunks` (limite D1 : 2 Mo par ligne).
 // Schéma : voir schema.sql (créé aussi automatiquement au premier appel).
 
 const POW_BITS = 14, MAX_BYTES = 8 * 1024 * 1024, KEEP = 5, MIN_GAP_MS = 5000, SKEW_MS = 120000, PAIR_TTL_MS = 600000, MAX_DEVICES = 10, MAX_FAILS = 10, FAIL_WINDOW_MS = 600000, IDLE_PURGE_MS = 365 * 86400000;
@@ -12,8 +12,10 @@ export const SCHEMA = [
   "CREATE TABLE IF NOT EXISTS devices(space TEXT, id TEXT, sign_pub TEXT, ecdh_pub TEXT, name_enc TEXT DEFAULT '', added INTEGER, last_seen INTEGER, wrapped TEXT DEFAULT '', wrapped_epoch INTEGER DEFAULT 0, wrapper_ecdh TEXT DEFAULT '', PRIMARY KEY(space,id))",
   "CREATE TABLE IF NOT EXISTS pairings(id TEXT PRIMARY KEY, space TEXT, code_hash TEXT, expires INTEGER, creator TEXT, creator_ecdh TEXT, joiner_id TEXT DEFAULT '', joiner_sign TEXT DEFAULT '', joiner_ecdh TEXT DEFAULT '', joiner_name TEXT DEFAULT '', status TEXT DEFAULT 'open', wrapped TEXT DEFAULT '', epoch INTEGER DEFAULT 0)",
   "CREATE TABLE IF NOT EXISTS revisions(space TEXT, rev INTEGER, epoch INTEGER, device TEXT, ts INTEGER, size INTEGER, PRIMARY KEY(space,rev))",
-  "CREATE TABLE IF NOT EXISTS fails(k TEXT PRIMARY KEY, n INTEGER, win INTEGER)"
+  "CREATE TABLE IF NOT EXISTS fails(k TEXT PRIMARY KEY, n INTEGER, win INTEGER)",
+  "CREATE TABLE IF NOT EXISTS chunks(space TEXT, rev INTEGER, idx INTEGER, data TEXT, PRIMARY KEY(space,rev,idx))"
 ];
+const CHUNK = 1024 * 1024;
 let schemaReady = false;
 
 const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
@@ -64,14 +66,25 @@ async function addFail(env, request) {
   if (!r || now - r.win >= FAIL_WINDOW_MS) await run(env, "INSERT OR REPLACE INTO fails(k,n,win) VALUES(?,?,?)", k, 1, now);
   else await run(env, "UPDATE fails SET n=n+1 WHERE k=?", k);
 }
+// Une révision chiffrée = plusieurs lignes `chunks` (base 64), écrites dans le même lot que la ligne `revisions` : tout ou rien.
+function chunkStatements(env, space, rev, bytes) {
+  const st = [], size = Number(env.SYNC_CHUNK_BYTES || CHUNK);
+  for (let i = 0, k = 0; i < bytes.length; i += size, k++) st.push(env.SYNC_DB.prepare("INSERT OR REPLACE INTO chunks(space,rev,idx,data) VALUES(?,?,?,?)").bind(space, rev, k, b64e(bytes.subarray(i, i + size))));
+  return st;
+}
+async function readRevision(env, space, rev) {
+  const rows = await all(env, "SELECT data FROM chunks WHERE space=? AND rev=? ORDER BY idx", space, rev);
+  if (!rows.length) return null;
+  const parts = rows.map((r) => b64d(r.data)), out = new Uint8Array(parts.reduce((a, p) => a + p.length, 0));
+  let o = 0; for (const p of parts) { out.set(p, o); o += p.length; }
+  return out;
+}
 async function deleteSpace(env, space) {
-  const revs = await all(env, "SELECT rev FROM revisions WHERE space=?", space);
-  for (const r of revs) await env.SYNC_BUCKET.delete(space + "/" + r.rev);
-  await env.SYNC_DB.batch(["spaces", "devices", "revisions"].map((t) => env.SYNC_DB.prepare("DELETE FROM " + t + (t === "spaces" ? " WHERE id=?" : " WHERE space=?")).bind(space)).concat([env.SYNC_DB.prepare("DELETE FROM pairings WHERE space=?").bind(space)]));
+  await env.SYNC_DB.batch(["spaces", "devices", "revisions", "chunks"].map((t) => env.SYNC_DB.prepare("DELETE FROM " + t + (t === "spaces" ? " WHERE id=?" : " WHERE space=?")).bind(space)).concat([env.SYNC_DB.prepare("DELETE FROM pairings WHERE space=?").bind(space)]));
 }
 async function dropOldRevisions(env, space, headRev) {
   const old = await all(env, "SELECT rev FROM revisions WHERE space=? AND rev<=?", space, headRev - KEEP);
-  for (const r of old) { await env.SYNC_BUCKET.delete(space + "/" + r.rev); await run(env, "DELETE FROM revisions WHERE space=? AND rev=?", space, r.rev); }
+  for (const r of old) await env.SYNC_DB.batch([env.SYNC_DB.prepare("DELETE FROM chunks WHERE space=? AND rev=?").bind(space, r.rev), env.SYNC_DB.prepare("DELETE FROM revisions WHERE space=? AND rev=?").bind(space, r.rev)]);
 }
 async function listDevices(env, space) {
   return (await all(env, "SELECT id, ecdh_pub, name_enc, added, last_seen FROM devices WHERE space=? ORDER BY added", space)).map((d) => ({ id: d.id, ecdh: d.ecdh_pub, name: d.name_enc, added: d.added, lastSeen: d.last_seen }));
@@ -80,9 +93,9 @@ async function listDevices(env, space) {
 export async function onRequest(context) {
   const { request, env } = context;
   const first0 = [].concat(context.params && context.params.path || []).filter(Boolean)[0] || "";
-  if (request.method === "GET" && first0 === "ping") return json({ ok: true, enabled: !!env && env.SYNC_ENABLED === "1" && !!env.SYNC_DB && !!env.SYNC_BUCKET });   // sans erreur HTTP : l'atelier sait ainsi si la synchronisation est proposée
+  if (request.method === "GET" && first0 === "ping") return json({ ok: true, enabled: !!env && env.SYNC_ENABLED === "1" && !!env.SYNC_DB });   // sans erreur HTTP : l'atelier sait ainsi si la synchronisation est proposée
   if (!env || env.SYNC_ENABLED !== "1") return bad("disabled", 404);
-  if (!env.SYNC_DB || !env.SYNC_BUCKET) return bad("not_configured", 503);
+  if (!env.SYNC_DB) return bad("not_configured", 503);
   await init(env);
   const segs = [].concat(context.params && context.params.path || []).filter(Boolean), route = segs[0] || "", method = request.method;
   const path = "/api/sync/" + segs.join("/");
@@ -154,11 +167,10 @@ export async function onRequest(context) {
     if (ifm !== sp.head_rev) return json({ ok: false, reason: "conflict", rev: sp.head_rev, epoch: sp.epoch }, 409);
     if (now - sp.last_write < Number(env.SYNC_MIN_GAP_MS !== undefined ? env.SYNC_MIN_GAP_MS : MIN_GAP_MS)) return bad("rate", 429);
     const rev = sp.head_rev + 1;
-    await env.SYNC_BUCKET.put(A.space + "/" + rev, body);
-    await env.SYNC_DB.batch([
+    await env.SYNC_DB.batch(chunkStatements(env, A.space, rev, body).concat([
       env.SYNC_DB.prepare("INSERT INTO revisions(space,rev,epoch,device,ts,size) VALUES(?,?,?,?,?,?)").bind(A.space, rev, epoch, A.dev, now, body.length),
       env.SYNC_DB.prepare("UPDATE spaces SET head_rev=?, head_ts=?, head_dev=?, last_write=? WHERE id=?").bind(rev, now, A.dev, now, A.space)
-    ]);
+    ]));
     await dropOldRevisions(env, A.space, rev);
     return json({ ok: true, rev, ts: now });
   }
@@ -166,9 +178,9 @@ export async function onRequest(context) {
     const n = segs[1] === "head" ? sp.head_rev : Number(segs[1]);
     const r = await first(env, "SELECT * FROM revisions WHERE space=? AND rev=?", A.space, n);
     if (!r) return bad("none", 404);
-    const obj = await env.SYNC_BUCKET.get(A.space + "/" + n);
+    const obj = await readRevision(env, A.space, n);
     if (!obj) return bad("none", 404);
-    return new Response(await obj.arrayBuffer(), { status: 200, headers: { "content-type": "application/octet-stream", "cache-control": "no-store", "x-epoch": String(r.epoch), "x-device": r.device, "x-ts": String(r.ts), "x-rev": String(r.rev) } });
+    return new Response(obj, { status: 200, headers: { "content-type": "application/octet-stream", "cache-control": "no-store", "x-epoch": String(r.epoch), "x-device": r.device, "x-ts": String(r.ts), "x-rev": String(r.rev) } });
   }
   if (method === "POST" && route === "pair" && segs[1] === "start") {
     const j = parse(); if (!j || !isId(j.pairId) || !/^[a-f0-9]{64}$/.test(j.codeHash || "")) return bad("fields");
@@ -212,15 +224,14 @@ export async function onRequest(context) {
     if (!keep.length || want !== got) return bad("wrapped_mismatch", 409);
     const blob = b64d(j.blob); if (blob.length < 29 || blob.length > MAX_BYTES) return bad("size", 413);
     const me = await first(env, "SELECT ecdh_pub FROM devices WHERE space=? AND id=?", A.space, A.dev), rev = sp.head_rev + 1;
-    await env.SYNC_BUCKET.put(A.space + "/" + rev, blob);
-    const st = [env.SYNC_DB.prepare("DELETE FROM devices WHERE space=? AND id=?").bind(A.space, j.device)];
+    const st = chunkStatements(env, A.space, rev, blob).concat([env.SYNC_DB.prepare("DELETE FROM devices WHERE space=? AND id=?").bind(A.space, j.device)]);
     for (const d of keep) st.push(env.SYNC_DB.prepare("UPDATE devices SET wrapped=?, wrapped_epoch=?, wrapper_ecdh=? WHERE space=? AND id=?").bind(String(j.wrapped[d.id]).slice(0, 400), j.epoch, me.ecdh_pub, A.space, d.id));
     st.push(env.SYNC_DB.prepare("INSERT INTO revisions(space,rev,epoch,device,ts,size) VALUES(?,?,?,?,?,?)").bind(A.space, rev, j.epoch, A.dev, now, blob.length));
     st.push(env.SYNC_DB.prepare("UPDATE spaces SET epoch=?, head_rev=?, head_ts=?, head_dev=?, last_write=?, recovery=? WHERE id=?").bind(j.epoch, rev, now, A.dev, now, j.recovery, A.space));
     st.push(env.SYNC_DB.prepare("DELETE FROM pairings WHERE space=?").bind(A.space));
     await env.SYNC_DB.batch(st);
     const olds = await all(env, "SELECT rev FROM revisions WHERE space=? AND epoch<?", A.space, j.epoch);   // les anciennes révisions sont chiffrées avec l'ancienne clé : supprimées
-    for (const r of olds) { await env.SYNC_BUCKET.delete(A.space + "/" + r.rev); await run(env, "DELETE FROM revisions WHERE space=? AND rev=?", A.space, r.rev); }
+    for (const r of olds) await env.SYNC_DB.batch([env.SYNC_DB.prepare("DELETE FROM chunks WHERE space=? AND rev=?").bind(A.space, r.rev), env.SYNC_DB.prepare("DELETE FROM revisions WHERE space=? AND rev=?").bind(A.space, r.rev)]);
     return json({ ok: true, epoch: j.epoch, rev });
   }
   if (method === "DELETE" && route === "device" && segs[1] === "self") {   // quitter l'espace

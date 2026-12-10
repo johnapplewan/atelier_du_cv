@@ -4,3 +4,4 @@ CREATE TABLE IF NOT EXISTS devices(space TEXT, id TEXT, sign_pub TEXT, ecdh_pub 
 CREATE TABLE IF NOT EXISTS pairings(id TEXT PRIMARY KEY, space TEXT, code_hash TEXT, expires INTEGER, creator TEXT, creator_ecdh TEXT, joiner_id TEXT DEFAULT '', joiner_sign TEXT DEFAULT '', joiner_ecdh TEXT DEFAULT '', joiner_name TEXT DEFAULT '', status TEXT DEFAULT 'open', wrapped TEXT DEFAULT '', epoch INTEGER DEFAULT 0);
 CREATE TABLE IF NOT EXISTS revisions(space TEXT, rev INTEGER, epoch INTEGER, device TEXT, ts INTEGER, size INTEGER, PRIMARY KEY(space,rev));
 CREATE TABLE IF NOT EXISTS fails(k TEXT PRIMARY KEY, n INTEGER, win INTEGER);
+CREATE TABLE IF NOT EXISTS chunks(space TEXT, rev INTEGER, idx INTEGER, data TEXT, PRIMARY KEY(space,rev,idx));
