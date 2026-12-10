@@ -18,7 +18,7 @@
 
 ## Principes du produit à respecter
 
-- Données dans le navigateur ; aucune ressource externe (CSP dans `_headers`, seule exception : `connect-src` vers `https://api.anthropic.com`, utilisé uniquement si la personne saisit sa propre clé d'API) ; aucun cookie ni outil de mesure.
+- Données dans le navigateur ; aucune ressource externe (CSP dans `_headers`, seule exception : `connect-src` vers `https://api.anthropic.com`, utilisé uniquement si la personne saisit sa propre clé d'API) ; aucun cookie ni outil de mesure. Exception facultative : la synchronisation entre appareils (bêta, `functions/api/sync/`) ne s'active que si la personne le décide et n'envoie au relais de l'atelier (même origine) que des données chiffrées de bout en bout ; le relais ne voit jamais le contenu ni la clé.
 - Rien d'inventé dans les documents produits ; les manques sont listés à côté du document (sous le score et dans la composition), jamais écrits dedans.
 - Pas de statistique, de témoignage ni d'avis sans source dans les textes publics ; les captures d'écran utilisent des données fictives.
 - Interface en français, tutoiement.

@@ -79,6 +79,8 @@ async function listDevices(env, space) {
 
 export async function onRequest(context) {
   const { request, env } = context;
+  const first0 = [].concat(context.params && context.params.path || []).filter(Boolean)[0] || "";
+  if (request.method === "GET" && first0 === "ping") return json({ ok: true, enabled: !!env && env.SYNC_ENABLED === "1" && !!env.SYNC_DB && !!env.SYNC_BUCKET });   // sans erreur HTTP : l'atelier sait ainsi si la synchronisation est proposée
   if (!env || env.SYNC_ENABLED !== "1") return bad("disabled", 404);
   if (!env.SYNC_DB || !env.SYNC_BUCKET) return bad("not_configured", 503);
   await init(env);

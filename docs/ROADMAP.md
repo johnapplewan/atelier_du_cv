@@ -16,6 +16,7 @@ Document vivant : ce qui est fait, ce qui attend un tiers, ce qui reste à faire
 - Onglet Règles : mise en avant selon la cible (poids et limites modifiables), principes de communication personnalisables vérifiés dans le CV, la lettre et la plaquette et transmis à l'IA, apprentissage des corrections, références freelance classées selon la cible et le persona.
 - Coupures de page du PDF sans ligne coupée en deux (vérification sur l'image rendue, marge de sécurité, la ligne passe entière à la page suivante).
 - Export PDF vérifié sur un vrai fichier (1, 2 et 3 pages : le nombre de pages du PDF est celui annoncé par l'aperçu) ; captures de la landing refaites (CV et score).
+- **Synchronisation entre appareils (bêta gratuite, relais chiffré de bout en bout, sans compte ni e-mail)** et application installable (PWA) : appairage par code à 8 chiffres avec code de vérification à 6 chiffres, bouton « Mettre à jour », appareils nommés, révocation avec nouvelle clé, code de récupération de 32 caractères. Désactivée tant que `SYNC_ENABLED` n'est pas à `1` (voir `README.md`). Écarts avec le plan : pas de QR (code seul), code de récupération de 32 caractères au lieu de 12 mots, pas de notification quand l'appli est fermée (notifications push à étudier).
 - Utiliser l'atelier sur un autre appareil : sauvegarde `.atelier` (personne active ou toutes), mot de passe facultatif, envoi par la feuille de partage, texte copié/collé, aperçu avant import, fusion ou remplacement par personne, rappel après 14 jours. Pas de synchronisation continue (voir le modèle économique).
 - Catégories de compétences modifiables (renommer, ajouter, supprimer, choisir par compétence).
 - Miniature de partage 1200 × 630 avec l'accroche de la landing ; guide pas à pas pour les débutants (dont le questionnaire « je n'ai pas de CV »).
@@ -45,7 +46,7 @@ Décisions du 26 novembre 2026. Vocabulaire : **candidature** pour une demande d
 
 ## À faire ensuite (backlog)
 
-1. Installer l'atelier sur l'écran d'accueil du téléphone (manifeste + service worker, usage hors ligne) : à confirmer.
+1. Synchronisation : notifications push (appli installée), QR pour l'appairage, propagation de la suppression d'une personne, historique des révisions consultable.
 2. Affiner les références freelance selon les retours de test (classement par cible et persona, corrections apprises).
 3. Entretien : simulation orale chronométrée avec corrigé par l'IA, suivi des entretiens passés.
 4. Plaquette : images libres de droits proposées, modèles supplémentaires, version deux pages, bandeaux supplémentaires (zone d'intervention, appel découverte, QR vers un portfolio, certifications).

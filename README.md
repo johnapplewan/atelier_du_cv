@@ -59,6 +59,11 @@ robots (LinkedIn, Indeed…) ne peuvent pas être lus : on colle alors le texte 
 - `_headers` : politique de sécurité du contenu (CSP), HSTS, X-Frame-Options, etc. (Cloudflare Pages).
 - `robots.txt` et `sitemap.xml` : à garder à jour si le domaine change.
 
+## Synchronisation entre appareils (bêta) et application installable
+
+- **Application installable (PWA)** : `app/manifest.webmanifest`, `app/sw.js` et `app/icons/`. Aucun réglage : sur téléphone, « Ajouter à l'écran d'accueil ». Le service worker met en cache les fichiers statiques et ne touche jamais à `/api/`.
+- **Relais de synchronisation chiffrée** (`functions/api/sync/[[path]].js`) : désactivé par défaut. Pour l'activer, dans Cloudflare : créer une base **D1** et un compartiment **R2**, les lier au projet Pages sous les noms `SYNC_DB` et `SYNC_BUCKET` (Réglages, Fonctions, Liaisons), ajouter la variable `SYNC_ENABLED` = `1`, puis redéployer. Le schéma (`functions/api/sync/schema.sql`) est aussi créé automatiquement au premier appel. Sans ces trois éléments, la section « Synchronisation » de l'atelier indique que la fonction n'est pas activée. Le relais ne stocke que du texte chiffré par les appareils (voir `docs/ARCHITECTURE.md`).
+
 ## Sources d'offres d'emploi
 
 Variables du projet Cloudflare Pages : `BONNE_ALTERNANCE_KEY` (**utilisée** par `functions/api/alternance.js` : offres d'alternance de l'onglet Offres) et `PIPE_KEY` (**utilisée** par `functions/api/jobspipe.js` : offres tous contrats, phase de test ; `JOBSPIPE_OFF = 1` coupe la source). Les clés `APP_ID` et `APP_KEY` (Adzuna) et `AUTORISATION_KEY` (TheirStack) ont servi à des tests ponctuels ; aucune fonction ne les utilise plus. Conditions de chaque source et résultats des tests : `docs/FRANCE-TRAVAIL.md`.

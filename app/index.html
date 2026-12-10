@@ -500,6 +500,8 @@
   <div class="field"><label for="sync-import-pass">Mot de passe du fichier (s'il est chiffré)</label><input type="password" id="sync-import-pass" autocomplete="off"></div>
   <div class="toolbar-row"><button class="btn btn-sm" id="sync-read" type="button">Lire la sauvegarde</button></div>
   <div id="sync-preview" style="margin-top:10px;"></div>
+  <span class="eyebrow" style="display:block;margin-top:16px;">3. Synchronisation entre appareils (bêta)</span>
+  <div id="sync-cloud" style="margin-top:6px;"></div>
   <div class="toolbar-row" style="margin-top:14px;justify-content:flex-end;"><button class="btn btn-ghost btn-sm" id="sync-close" type="button">Fermer</button></div>
 </dialog>
 <dialog id="onb-dialog" aria-labelledby="onb-title" style="max-width:640px;width:94vw;border:1px solid var(--border-strong);border-radius:12px;background:var(--surface);color:var(--ink-900);padding:22px;">
@@ -2154,7 +2156,8 @@ wireExportButton("btn-export-all", "export-all-status",
 document.getElementById("btn-reset").addEventListener("click", function(){
   if(!confirm("Effacer toutes les informations saisies (bibliothèque comprise) et repartir d'un dossier vide ?")) return;
   try{ localStorage.removeItem("atelier-candidature-v2"); localStorage.removeItem("atelier-candidature-ia-pref"); localStorage.removeItem("atelier-candidature-onb"); localStorage.removeItem("atelier-candidature-meta"); }catch(e){}
-  location.reload();
+  var done = function(){ location.reload(); };
+  if(window.syncWipeLocal){ try{ window.syncWipeLocal().then(done, done); }catch(e){ done(); } } else { done(); }
 });
 
 /* ===================== THÈME (clair / sombre / auto) ===================== */
@@ -7368,7 +7371,7 @@ function syncPayload(){
 function syncFileName(){ return "atelier-candidature-" + (syncScope() === "all" ? "toutes-les-personnes" : fileSafe(personLabel(currentPerson()))) + "-" + todayISO() + ".atelier"; }
 function syncSay(t){ document.getElementById("sync-status").textContent = t; }
 function syncDone(msg){ metaSet({ lastBackupAt: Date.now() }); syncSay(msg); renderHomeStrip(); }
-document.getElementById("btn-sync").addEventListener("click", function(){ syncSay(""); document.getElementById("sync-preview").innerHTML = ""; var d = document.getElementById("sync-dialog"); if(!d.open) d.showModal(); });
+document.getElementById("btn-sync").addEventListener("click", function(){ if(window.syncOpen) window.syncOpen(); syncSay(""); document.getElementById("sync-preview").innerHTML = ""; var d = document.getElementById("sync-dialog"); if(!d.open) d.showModal(); });
 document.getElementById("sync-close").addEventListener("click", function(){ document.getElementById("sync-dialog").close(); });
 document.getElementById("sync-download").addEventListener("click", function(){
   syncPayload().then(function(t){ saveFileEverywhere(syncFileName(), new Blob([t], { type: "application/json" }), "sync-status"); syncDone("Fichier enregistré. " + (document.getElementById("sync-pass").value ? "Il est chiffré : garde le mot de passe." : "Il n'est pas chiffré : garde-le en lieu sûr.")); }, function(){ syncSay("Le chiffrement a échoué dans ce navigateur."); });
@@ -8124,7 +8127,7 @@ var ONB_STEPS = [
       '<button class="btn btn-sm" type="button" data-onb-go="cv">Aller au CV</button>'; } },
   { t: "Lettre, envoi et suivi", body: function(){ return '<p><strong>Lettre</strong> : un texte sur mesure à relire et adapter à ta voix. <strong>E-mail</strong> : le message d\'envoi avec les bonnes pièces jointes. <strong>Candidatures</strong> : chaque envoi y est suivi, avec une relance à 10 jours. <strong>Entretien</strong> : une fiche pour te préparer.</p>' +
       '<p class="hint">Télécharge le CV et la lettre en PDF avec « CV + Lettre (PDF) » en haut de la page. Le bouton « Guide » te ramène ici à tout moment.</p><button class="btn btn-sm" type="button" data-onb-go="base">Commencer avec ma base</button>'; } },
-  { t: "Utiliser ton téléphone ou un autre ordinateur", body: function(){ return '<p>Tes données restent dans <strong>ce navigateur</strong> : sur un autre appareil, l\'atelier est vide. Pour les retrouver :</p><ol style="padding-left:20px;"><li>Ici, ouvre <strong>Sauvegarde · autre appareil</strong> et choisis « Envoyer à mon téléphone » (ou « Télécharger le fichier »).</li><li>Mets un mot de passe si tu envoies le fichier par e-mail ou messagerie.</li><li>Sur l\'autre appareil, ouvre l\'atelier, puis la même boîte, et importe le fichier.</li></ol><p class="hint">C\'est une copie, pas une synchronisation : refais le transfert quand tu veux rapprocher les deux appareils. Une version avec compte et synchronisation automatique est à l\'étude.</p>' +
+  { t: "Utiliser ton téléphone ou un autre ordinateur", body: function(){ return '<p>Tes données restent dans <strong>ce navigateur</strong> : sur un autre appareil, l\'atelier est vide. Pour les retrouver :</p><ol style="padding-left:20px;"><li>Ici, ouvre <strong>Sauvegarde · autre appareil</strong> et choisis « Envoyer à mon téléphone » (ou « Télécharger le fichier »).</li><li>Mets un mot de passe si tu envoies le fichier par e-mail ou messagerie.</li><li>Sur l\'autre appareil, ouvre l\'atelier, puis la même boîte, et importe le fichier.</li></ol><p class="hint">Ce transfert est une copie. Pour que tes appareils se tiennent à jour (bouton « Mettre à jour »), active la <strong>synchronisation chiffrée (bêta)</strong> dans la même boîte, si elle est proposée sur ce site.</p>' +
       '<button class="btn btn-primary btn-sm" type="button" data-onb-sync="1">Ouvrir la sauvegarde</button>'; } }
 ];
 function onbRender(){
@@ -8182,6 +8185,7 @@ function renderHomeStrip(){
     { tab: "annonce", label: "Préparer une candidature", done: state.candidatures.length > 0 || !!(state.annonce.poste || "").trim() }
   ];
   var nDone = steps.filter(function(x){ return x.done; }).length;
+  if(window.syncStripHtml) html += window.syncStripHtml();
   var last = metaGet().lastBackupAt || 0, age = last ? Math.floor((Date.now() - last) / 86400000) : null;
   if((L.experiences.length || L.formations.length) && (age === null || age >= 14) && !homeDismissed.backup){
     html += '<div class="strip" role="status"><span class="strip-text"><strong>' + (age === null ? "Aucune sauvegarde." : "Dernière sauvegarde il y a " + age + " jours.") + '</strong> Une sauvegarde protège ton travail et sert à ouvrir l\'atelier sur ton téléphone.</span>' +
@@ -8198,6 +8202,7 @@ function renderHomeStrip(){
   box.innerHTML = html;
   box.querySelectorAll("[data-home]").forEach(function(b){ b.addEventListener("click", function(){ switchTab(b.getAttribute("data-home")); }); });
   box.querySelectorAll("[data-home-dismiss]").forEach(function(b){ b.addEventListener("click", function(){ homeDismissed[b.getAttribute("data-home-dismiss")] = true; renderHomeStrip(); }); });
+  if(window.syncBindStrip) window.syncBindStrip(box);
   box.querySelectorAll("[data-home-sync]").forEach(function(b){ b.addEventListener("click", function(){ document.getElementById("btn-sync").click(); }); });
   box.querySelectorAll("[data-home-guide]").forEach(function(b){ b.addEventListener("click", function(){ onbOpen(0); }); });
   box.querySelectorAll("[data-home-hide]").forEach(function(b){ b.addEventListener("click", function(){ state.profil.premiersPasMasques = true; persist(); renderHomeStrip(); }); });
@@ -8250,6 +8255,7 @@ if("serviceWorker" in navigator && (location.protocol === "https:" || location.h
   window.addEventListener("load", function(){ navigator.serviceWorker.register("sw.js").catch(function(){}); });
 }
 </script>
+<script src="sync.js"></script>
 <footer class="app-footer" role="contentinfo">
   <span>Version de pré-production · aucun cookie, aucun suivi, vos données restent dans votre navigateur.</span>
   <nav aria-label="Informations légales">
