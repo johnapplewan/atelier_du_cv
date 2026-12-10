@@ -16,6 +16,8 @@ Document vivant : ce qui est fait, ce qui attend un tiers, ce qui reste à faire
 - Onglet Règles : mise en avant selon la cible (poids et limites modifiables), principes de communication personnalisables vérifiés dans le CV, la lettre et la plaquette et transmis à l'IA, apprentissage des corrections, références freelance classées selon la cible et le persona.
 - Coupures de page du PDF sans ligne coupée en deux (vérification sur l'image rendue, marge de sécurité, la ligne passe entière à la page suivante).
 - Export PDF vérifié sur un vrai fichier (1, 2 et 3 pages : le nombre de pages du PDF est celui annoncé par l'aperçu) ; captures de la landing refaites (CV et score).
+- **Synchronisation entre appareils (bêta gratuite, relais chiffré de bout en bout, sans compte ni e-mail)** et application installable (PWA) : appairage par code à 8 chiffres avec code de vérification à 6 chiffres, bouton « Mettre à jour », appareils nommés, révocation avec nouvelle clé, code de récupération de 32 caractères. Stockage dans D1 seule (pas de R2). Désactivée tant que `SYNC_ENABLED` n'est pas à `1` (voir `README.md`). Écarts avec le plan : pas de QR (code seul), code de récupération de 32 caractères au lieu de 12 mots, pas de notification quand l'appli est fermée (notifications push à étudier).
+- Utiliser l'atelier sur un autre appareil : sauvegarde `.atelier` (personne active ou toutes), mot de passe facultatif, envoi par la feuille de partage, texte copié/collé, aperçu avant import, fusion ou remplacement par personne, rappel après 14 jours. Pas de synchronisation continue (voir le modèle économique).
 - Catégories de compétences modifiables (renommer, ajouter, supprimer, choisir par compétence).
 - Miniature de partage 1200 × 630 avec l'accroche de la landing ; guide pas à pas pour les débutants (dont le questionnaire « je n'ai pas de CV »).
 - Mobile (navigation par groupes), thème par bouton icône, accueil (premiers pas, alerte des relances).
@@ -44,11 +46,12 @@ Décisions du 26 novembre 2026. Vocabulaire : **candidature** pour une demande d
 
 ## À faire ensuite (backlog)
 
-1. Affiner les références freelance selon les retours de test (classement par cible et persona, corrections apprises).
-2. Entretien : simulation orale chronométrée avec corrigé par l'IA, suivi des entretiens passés.
-3. Plaquette : images libres de droits proposées, modèles supplémentaires, version deux pages, bandeaux supplémentaires (zone d'intervention, appel découverte, QR vers un portfolio, certifications).
-4. Documents PDF balisés (accessibilité), audit RGAA.
-5. Découper `app/index.html` (CSS, modules JavaScript) avant la refonte du design.
+1. Synchronisation : notifications push (appli installée), QR pour l'appairage, propagation de la suppression d'une personne, historique des révisions consultable.
+2. Affiner les références freelance selon les retours de test (classement par cible et persona, corrections apprises).
+3. Entretien : simulation orale chronométrée avec corrigé par l'IA, suivi des entretiens passés.
+4. Plaquette : images libres de droits proposées, modèles supplémentaires, version deux pages, bandeaux supplémentaires (zone d'intervention, appel découverte, QR vers un portfolio, certifications).
+5. Documents PDF balisés (accessibilité), audit RGAA.
+6. Découper `app/index.html` (CSS, modules JavaScript) avant la refonte du design.
 
 ## Modèle économique : gratuit pour le moment, orientation décidée pour la suite
 
@@ -57,14 +60,14 @@ Aujourd'hui : aucun prix ni formule affiché (voir `docs/OFFRES-ET-TARIFS.md`). 
 - **IA par abonnement** : un abonnement couvrirait seulement les actions d'IA (reformulation, entraînement à l'entretien…), sans envoyer d'annonce : l'IA ne reçoit que les mots-clés, le titre du poste visé et la spécialité du CV. Idée associée : y inclure un test ATS. Réserve : aucun ATS du marché n'offre d'accès public pour tester un CV ; ce que l'on pourrait proposer, ce sont des contrôles de lisibilité automatique, pas « le test par un ATS réel ». Ne rien promettre de plus.
 - **Comptes et synchronisation entre appareils** : par abonnement aussi (l'abonnement finance l'hébergement).
 - **Structure juridique** : « financement » désigne ici toute entrée d'argent (abonnements, dons, partenaires). Dès qu'il y a un abonnement, il faut un cadre pour facturer (micro-entreprise ou société), des conditions de vente, la TVA, un médiateur de la consommation et une politique RGPD adaptée : à faire valider par un comptable ou un juriste avant le lancement.
-- **Point bloquant à lever avant tout lancement** : l'accord tacite de La bonne alternance exige un service **100 % gratuit pour les candidats**. Une option payante dans le même service peut le rompre. Avant de lancer l'abonnement, demander par écrit à La bonne alternance si une option payante, séparée de la recherche d'offres (qui resterait gratuite et sans compte), est compatible ; sinon, isoler le payant dans un autre service. Même vigilance pour un nouveau dépôt France Travail et pour JobsPipe.
+- **La bonne alternance** : l'atelier n'est pas soumis à La bonne alternance (pas de lien de travail) ; seule la fourniture des offres via leur API doit rester gratuite et utilisable sans compte, ce qui est le cas. Si le contexte change (formule payante, accès aux offres lié à un compte), prévenir La bonne alternance à ce moment-là (même vigilance pour France Travail et JobsPipe).
 - Reste à trancher : le prix, le plafond d'usage de l'IA, l'hébergeur et le prestataire de paiement, les maquettes payantes (retirées, récupérables dans l'historique git).
 
 ## Notes pour plus tard
 
 ### Onboarding complet avant le passage au SaaS
 
-**Déjà livré** : le guide pas à pas (bouton « Guide » et carte « Nouveau ici ? », 7 étapes, questionnaire « je n'ai pas de CV »), le bandeau « Premiers pas » et les repères sur la composition du CV et les manques.
+**Déjà livré** : le guide pas à pas (bouton « Guide » et carte « Nouveau ici ? », 8 étapes, questionnaire « je n'ai pas de CV »), le bandeau « Premiers pas » et les repères sur la composition du CV et les manques.
 
 **Reste à concevoir et à livrer avant d'ouvrir le service avec des comptes** :
 

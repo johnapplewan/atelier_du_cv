@@ -1,0 +1,16 @@
+{
+  "name": "Atelier Candidature",
+  "short_name": "Atelier",
+  "description": "CV, lettre et suivi de candidatures, dans ton navigateur. Gratuit pour le moment.",
+  "lang": "fr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#FBF8F2",
+  "theme_color": "#2E4C82",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
