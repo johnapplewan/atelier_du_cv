@@ -56,7 +56,7 @@ robots (LinkedIn, Indeed…) ne peuvent pas être lus : on colle alors le texte 
 - Pages : `legal/mentions-legales.html`, `legal/confidentialite.html`, `legal/cgu.html`, `legal/accessibilite.html`.
 - **À compléter avant production** : `legal/config.js` (identité de l'éditeur, adresse, contact, directeur de la publication). Les champs vides s'affichent en rouge « À COMPLÉTER ».
 - Polices (`vendor/fonts*`) et bibliothèques PDF (`vendor/*.js`) sont hébergées sur le site : aucune ressource tierce n'est chargée.
-- `_headers` : politique de sécurité du contenu (CSP), HSTS, X-Frame-Options, etc. (Cloudflare Pages).
+- `_headers` : politique de sécurité du contenu (CSP), HSTS, X-Frame-Options, etc. (Cloudflare Pages). Les fichiers statiques (`/site/`, `/vendor/`, `/assets/`) sont revalidés à chaque visite (`max-age=0, must-revalidate`) : un navigateur ne garde pas une copie vide ou périmée après un déploiement (page sans mise en forme sur un téléphone).
 - `robots.txt` et `sitemap.xml` : à garder à jour si le domaine change.
 
 ## Synchronisation entre appareils (bêta) et application installable
