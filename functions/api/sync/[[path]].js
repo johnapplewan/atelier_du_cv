@@ -10,7 +10,7 @@ const POW_BITS = 14, MAX_BYTES = 8 * 1024 * 1024, KEEP = 5, MIN_GAP_MS = 5000, S
 export const SCHEMA = [
   "CREATE TABLE IF NOT EXISTS spaces(id TEXT PRIMARY KEY, created INTEGER, epoch INTEGER DEFAULT 1, head_rev INTEGER DEFAULT 0, head_ts INTEGER DEFAULT 0, head_dev TEXT DEFAULT '', last_write INTEGER DEFAULT 0, recovery TEXT DEFAULT '', rec_auth TEXT DEFAULT '', last_seen INTEGER DEFAULT 0)",
   "CREATE TABLE IF NOT EXISTS devices(space TEXT, id TEXT, sign_pub TEXT, ecdh_pub TEXT, name_enc TEXT DEFAULT '', added INTEGER, last_seen INTEGER, wrapped TEXT DEFAULT '', wrapped_epoch INTEGER DEFAULT 0, wrapper_ecdh TEXT DEFAULT '', PRIMARY KEY(space,id))",
-  "CREATE TABLE IF NOT EXISTS pairings(id TEXT PRIMARY KEY, space TEXT, code_hash TEXT, expires INTEGER, creator TEXT, creator_ecdh TEXT, joiner_id TEXT DEFAULT '', joiner_sign TEXT DEFAULT '', joiner_ecdh TEXT DEFAULT '', joiner_name TEXT DEFAULT '', status TEXT DEFAULT 'open', wrapped TEXT DEFAULT '', epoch INTEGER DEFAULT 0)",
+  "CREATE TABLE IF NOT EXISTS pairings(id TEXT PRIMARY KEY, space TEXT, code_hash TEXT, expires INTEGER, creator TEXT, creator_ecdh TEXT, joiner_id TEXT DEFAULT '', joiner_sign TEXT DEFAULT '', joiner_ecdh TEXT DEFAULT '', joiner_name TEXT DEFAULT '', status TEXT DEFAULT 'open', wrapped TEXT DEFAULT '', epoch INTEGER DEFAULT 0, secret_hash TEXT DEFAULT '', proof TEXT DEFAULT '')",
   "CREATE TABLE IF NOT EXISTS revisions(space TEXT, rev INTEGER, epoch INTEGER, device TEXT, ts INTEGER, size INTEGER, PRIMARY KEY(space,rev))",
   "CREATE TABLE IF NOT EXISTS fails(k TEXT PRIMARY KEY, n INTEGER, win INTEGER)",
   "CREATE TABLE IF NOT EXISTS chunks(space TEXT, rev INTEGER, idx INTEGER, data TEXT, PRIMARY KEY(space,rev,idx))"
@@ -33,6 +33,7 @@ function leadingZeroBits(buf) { let n = 0; for (const b of new Uint8Array(buf)) 
 async function init(env) {
   if (schemaReady) return;
   await env.SYNC_DB.batch(SCHEMA.map((s) => env.SYNC_DB.prepare(s)));
+  for (const col of ["secret_hash", "proof"]) { try { await env.SYNC_DB.prepare("ALTER TABLE pairings ADD COLUMN " + col + " TEXT DEFAULT ''").run(); } catch (e) { /* colonne déjà présente */ } }   // bases créées avant l'appairage par QR
   schemaReady = true;
 }
 async function first(env, sql, ...args) { return env.SYNC_DB.prepare(sql).bind(...args).first(); }
@@ -122,15 +123,19 @@ export async function onRequest(context) {
   }
   if (method === "POST" && route === "pair" && segs[1] === "join") {
     if (await tooManyFails(env, request)) return bad("rate", 429);
-    const j = parse(); if (!j || !/^[a-f0-9]{64}$/.test(j.codeHash || "") || !isId(j.device) || !isB64(j.signPub, 200) || !isB64(j.ecdhPub, 200)) return bad("fields");
-    const p = await first(env, "SELECT * FROM pairings WHERE code_hash=? AND status='open' AND expires>?", j.codeHash, now);
+    const j = parse();
+    const key = j && (j.secretHash || j.codeHash);   // code à 8 chiffres ou secret du QR
+    if (!j || !/^[a-f0-9]{64}$/.test(key || "") || !isId(j.device) || !isB64(j.signPub, 200) || !isB64(j.ecdhPub, 200) || (j.proof && !/^[a-f0-9]{64}$/.test(j.proof))) return bad("fields");
+    const p = await first(env, "SELECT * FROM pairings WHERE (code_hash=? OR secret_hash=?) AND status='open' AND expires>?", key, key, now);
     if (!p) { await addFail(env, request); return bad("code", 404); }
-    await run(env, "UPDATE pairings SET status='joined', joiner_id=?, joiner_sign=?, joiner_ecdh=?, joiner_name=? WHERE id=?", j.device, j.signPub, j.ecdhPub, String(j.name || "").slice(0, 60), p.id);
+    await run(env, "UPDATE pairings SET status='joined', joiner_id=?, joiner_sign=?, joiner_ecdh=?, joiner_name=?, proof=? WHERE id=?", j.device, j.signPub, j.ecdhPub, String(j.name || "").slice(0, 60), j.proof || "", p.id);
     return json({ ok: true, pairId: p.id, creator: p.creator, creatorEcdh: p.creator_ecdh, expires: p.expires });
   }
   if (method === "POST" && route === "pair" && segs[1] === "poll") {
-    const j = parse(); if (!j || !isId(j.pairId) || !/^[a-f0-9]{64}$/.test(j.codeHash || "")) return bad("fields");
-    const p = await first(env, "SELECT * FROM pairings WHERE id=? AND code_hash=?", j.pairId, j.codeHash);
+    const j2 = parse();
+    const key = j2 && (j2.secretHash || j2.codeHash);
+    const j = j2; if (!j || !isId(j.pairId) || !/^[a-f0-9]{64}$/.test(key || "")) return bad("fields");
+    const p = await first(env, "SELECT * FROM pairings WHERE id=? AND (code_hash=? OR secret_hash=?)", j.pairId, key, key);
     if (!p || p.expires < now) return bad("gone", 404);
     if (p.status === "approved") { const out = { ok: true, status: "approved", wrapped: p.wrapped, epoch: p.epoch, creatorEcdh: p.creator_ecdh, space: p.space }; return json(out); }
     return json({ ok: true, status: p.status });
@@ -183,18 +188,18 @@ export async function onRequest(context) {
     return new Response(obj, { status: 200, headers: { "content-type": "application/octet-stream", "cache-control": "no-store", "x-epoch": String(r.epoch), "x-device": r.device, "x-ts": String(r.ts), "x-rev": String(r.rev) } });
   }
   if (method === "POST" && route === "pair" && segs[1] === "start") {
-    const j = parse(); if (!j || !isId(j.pairId) || !/^[a-f0-9]{64}$/.test(j.codeHash || "")) return bad("fields");
+    const j = parse(); if (!j || !isId(j.pairId) || !/^[a-f0-9]{64}$/.test(j.codeHash || "") || (j.secretHash && !/^[a-f0-9]{64}$/.test(j.secretHash))) return bad("fields");
     const me = await first(env, "SELECT ecdh_pub FROM devices WHERE space=? AND id=?", A.space, A.dev);
     if ((await first(env, "SELECT COUNT(*) AS n FROM devices WHERE space=?", A.space)).n >= MAX_DEVICES) return bad("devices_max", 409);
     await run(env, "DELETE FROM pairings WHERE space=? OR expires<?", A.space, now);
     if (await first(env, "SELECT id FROM pairings WHERE code_hash=? AND status<>'done'", j.codeHash)) return bad("code_taken", 409);
-    await run(env, "INSERT INTO pairings(id,space,code_hash,expires,creator,creator_ecdh) VALUES(?,?,?,?,?,?)", j.pairId, A.space, j.codeHash, now + PAIR_TTL_MS, A.dev, me.ecdh_pub);
+    await run(env, "INSERT INTO pairings(id,space,code_hash,expires,creator,creator_ecdh,secret_hash) VALUES(?,?,?,?,?,?,?)", j.pairId, A.space, j.codeHash, now + PAIR_TTL_MS, A.dev, me.ecdh_pub, j.secretHash || "");
     return json({ ok: true, expires: now + PAIR_TTL_MS });
   }
   if (method === "GET" && route === "pair" && segs[1]) {
     const p = await first(env, "SELECT * FROM pairings WHERE id=? AND space=?", segs[1], A.space);
     if (!p || p.expires < now) return bad("gone", 404);
-    return json({ ok: true, status: p.status, joiner: p.status === "joined" ? { id: p.joiner_id, name: p.joiner_name, ecdh: p.joiner_ecdh, sign: p.joiner_sign } : null });
+    return json({ ok: true, status: p.status, joiner: p.status === "joined" ? { id: p.joiner_id, name: p.joiner_name, ecdh: p.joiner_ecdh, sign: p.joiner_sign, proof: p.proof } : null });
   }
   if (method === "POST" && route === "pair" && segs[1] === "approve") {
     const j = parse(); if (!j || !isId(j.pairId) || !isB64(j.wrapped, 400) || !isB64(j.nameEnc || "x", 400)) return bad("fields");

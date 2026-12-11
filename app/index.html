@@ -7371,20 +7371,41 @@ function syncPayload(){
 function syncFileName(){ return "atelier-candidature-" + (syncScope() === "all" ? "toutes-les-personnes" : fileSafe(personLabel(currentPerson()))) + "-" + todayISO() + ".atelier"; }
 function syncSay(t){ document.getElementById("sync-status").textContent = t; }
 function syncDone(msg){ metaSet({ lastBackupAt: Date.now() }); syncSay(msg); renderHomeStrip(); }
-document.getElementById("btn-sync").addEventListener("click", function(){ if(window.syncOpen) window.syncOpen(); syncSay(""); document.getElementById("sync-preview").innerHTML = ""; var d = document.getElementById("sync-dialog"); if(!d.open) d.showModal(); });
+document.getElementById("btn-sync").addEventListener("click", function(){ if(window.syncOpen) window.syncOpen(); syncSay(""); syncPrep = null; setTimeout(function(){ syncPrepare(true).catch(function(){}); }, 0); document.getElementById("sync-preview").innerHTML = ""; var d = document.getElementById("sync-dialog"); if(!d.open) d.showModal(); });
 document.getElementById("sync-close").addEventListener("click", function(){ document.getElementById("sync-dialog").close(); });
 document.getElementById("sync-download").addEventListener("click", function(){
   syncPayload().then(function(t){ saveFileEverywhere(syncFileName(), new Blob([t], { type: "application/json" }), "sync-status"); syncDone("Fichier enregistré. " + (document.getElementById("sync-pass").value ? "Il est chiffré : garde le mot de passe." : "Il n'est pas chiffré : garde-le en lieu sûr.")); }, function(){ syncSay("Le chiffrement a échoué dans ce navigateur."); });
 });
+// Le partage système exige un geste direct de la personne : le fichier est préparé à l'avance (à l'ouverture de la boîte et à chaque changement de réglage), puis « Envoyer » appelle le partage tout de suite, sans attente.
+var syncPrep = null;
+function syncSig(){ return syncScope() + "|" + document.getElementById("sync-pass").value; }
+function syncPrepare(force){
+  var sig = syncSig();
+  if(!force && syncPrep && syncPrep.sig === sig) return syncPrep.promise;
+  var P = { sig: sig, text: null, file: null, at: 0 };
+  P.promise = syncPayload().then(function(t){ P.text = t; try{ P.file = new File([t], syncFileName(), { type: "application/json" }); }catch(e){} P.at = Date.now(); return t; });
+  syncPrep = P; return P.promise;
+}
+var syncPrepTimer = null;
+function syncPrepareSoon(){ syncPrep = null; clearTimeout(syncPrepTimer); syncPrepTimer = setTimeout(function(){ syncPrepare(true).catch(function(){}); }, 500); }
+document.getElementById("sync-pass").addEventListener("input", syncPrepareSoon);
+document.querySelectorAll('input[name="sync-scope"]').forEach(function(r){ r.addEventListener("change", syncPrepareSoon); });
 document.getElementById("sync-share").addEventListener("click", function(){
-  syncPayload().then(function(t){
-    var file = null; try{ file = new File([t], syncFileName(), { type: "application/json" }); }catch(e){}
-    if(file && navigator.canShare && navigator.canShare({ files: [file] }) && navigator.share){
-      return navigator.share({ files: [file], title: "Sauvegarde Atelier Candidature" }).then(function(){ syncDone("Envoyé. Sur l'autre appareil : ouvre l'atelier, « Sauvegarde · autre appareil », puis importe le fichier."); }, function(e){ if(e && e.name === "AbortError") syncSay("Envoi annulé."); else throw e; });
-    }
-    saveFileEverywhere(syncFileName(), new Blob([t], { type: "application/json" }), "sync-status");
-    syncDone("Le partage direct n'existe pas sur cet appareil : le fichier est téléchargé. Envoie-le toi-même (e-mail, messagerie, cloud), puis importe-le sur l'autre appareil.");
-  }).catch(function(){ syncSay("Le partage a échoué : télécharge le fichier à la place."); });
+  var P = syncPrep;
+  if(!(P && P.sig === syncSig() && P.file && Date.now() - P.at < 120000)){
+    syncPrep = null; syncSay("Préparation du fichier… Clique encore une fois sur « Envoyer à mon téléphone » dans un instant.");
+    syncPrepare(true).then(function(){ syncSay("Fichier prêt : clique sur « Envoyer à mon téléphone »."); }, function(){ syncSay("Préparation impossible dans ce navigateur : utilise « Télécharger le fichier »."); });
+    return;
+  }
+  var viaDownload = function(why){
+    saveFileEverywhere(syncFileName(), new Blob([P.text], { type: "application/json" }), "sync-status");
+    syncDone(why + " Le fichier est téléchargé : envoie-le toi-même (e-mail, messagerie, cloud), puis importe-le sur l'autre appareil.");
+  };
+  if(navigator.share && navigator.canShare && navigator.canShare({ files: [P.file] })){
+    navigator.share({ files: [P.file], title: "Sauvegarde Atelier Candidature" }).then(function(){ syncDone("Envoyé. Sur l'autre appareil : ouvre l'atelier, « Sauvegarde · autre appareil », puis importe le fichier."); }, function(e){
+      if(e && e.name === "AbortError") syncSay("Envoi annulé."); else viaDownload("Le partage direct a été refusé par ce navigateur" + (e && e.name ? " (" + e.name + ")" : "") + ".");
+    });
+  } else { viaDownload("Le partage direct n'existe pas sur cet appareil."); }
 });
 document.getElementById("sync-copy").addEventListener("click", function(){
   syncPayload().then(function(t){
@@ -8127,7 +8148,7 @@ var ONB_STEPS = [
       '<button class="btn btn-sm" type="button" data-onb-go="cv">Aller au CV</button>'; } },
   { t: "Lettre, envoi et suivi", body: function(){ return '<p><strong>Lettre</strong> : un texte sur mesure à relire et adapter à ta voix. <strong>E-mail</strong> : le message d\'envoi avec les bonnes pièces jointes. <strong>Candidatures</strong> : chaque envoi y est suivi, avec une relance à 10 jours. <strong>Entretien</strong> : une fiche pour te préparer.</p>' +
       '<p class="hint">Télécharge le CV et la lettre en PDF avec « CV + Lettre (PDF) » en haut de la page. Le bouton « Guide » te ramène ici à tout moment.</p><button class="btn btn-sm" type="button" data-onb-go="base">Commencer avec ma base</button>'; } },
-  { t: "Utiliser ton téléphone ou un autre ordinateur", body: function(){ return '<p>Tes données restent dans <strong>ce navigateur</strong> : sur un autre appareil, l\'atelier est vide. Pour les retrouver :</p><ol style="padding-left:20px;"><li>Ici, ouvre <strong>Sauvegarde · autre appareil</strong> et choisis « Envoyer à mon téléphone » (ou « Télécharger le fichier »).</li><li>Mets un mot de passe si tu envoies le fichier par e-mail ou messagerie.</li><li>Sur l\'autre appareil, ouvre l\'atelier, puis la même boîte, et importe le fichier.</li></ol><p class="hint">Ce transfert est une copie. Pour que tes appareils se tiennent à jour (bouton « Mettre à jour »), active la <strong>synchronisation chiffrée (bêta)</strong> dans la même boîte, si elle est proposée sur ce site.</p>' +
+  { t: "Utiliser ton téléphone ou un autre ordinateur", body: function(){ return '<p>Tes données restent dans <strong>ce navigateur</strong> : sur un autre appareil, l\'atelier est vide. Pour les retrouver :</p><ol style="padding-left:20px;"><li>Ici, ouvre <strong>Sauvegarde · autre appareil</strong>. Avec la synchronisation (bêta) : « Activer », puis « Ajouter un appareil » affiche un QR ; sur le téléphone, ouvre l\'atelier, la même boîte, « Scanner le QR », puis touche « Autoriser » ici.</li><li>Sans synchronisation : « Envoyer à mon téléphone » ou « Télécharger le fichier » (mets un mot de passe si tu l\'envoies par e-mail ou messagerie).</li><li>Sur l\'autre appareil, importe le fichier dans la même boîte.</li></ol><p class="hint">Ce transfert est une copie. Pour que tes appareils se tiennent à jour (bouton « Mettre à jour »), active la <strong>synchronisation chiffrée (bêta)</strong> dans la même boîte, si elle est proposée sur ce site.</p>' +
       '<button class="btn btn-primary btn-sm" type="button" data-onb-sync="1">Ouvrir la sauvegarde</button>'; } }
 ];
 function onbRender(){
