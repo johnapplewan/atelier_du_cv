@@ -406,11 +406,24 @@
   .preview-toolbar .eyebrow{ margin:0; }
   .download-status{ display:block; font-size:11px; color:var(--ink-400); margin-top:6px; text-align:right; min-height:14px; }
 
-  .cv-doc{ font-size:12.5px; line-height:1.55; }
+  .cv-doc{ font-size:var(--doc-fs,13px); line-height:var(--doc-lh,1.55); }
+  /* feuille A4 à l'échelle : mêmes marges et mêmes retours à la ligne que le PDF (PAGE dans le script) */
+  .preview-frame{ min-width:0; }
+  .sheet-fit{ width:100%; position:relative; contain:inline-size; }   /* la feuille de 794 px ne force jamais la largeur de la colonne */
+  .sheet-fit.fit-on{ overflow:hidden; }
+  .paper.sheet{ width:794px; box-sizing:border-box; padding:14mm 16mm; min-height:1123px; transform-origin:0 0; }
+  /* retours à la ligne : pas de mot seul en fin de paragraphe, titres équilibrés, césure des mots longs seulement, dates insécables */
+  .cv-doc p, .cv-doc li, .cv-doc .cv-item-sub, .lettre-doc p, .annexe-doc li{ text-wrap:pretty; hyphens:auto; -webkit-hyphens:auto; orphans:2; widows:2; }
+  .cv-doc .cv-title, .cv-doc .cv-item-head > span:first-child, .cv-doc h3.cv-h{ text-wrap:balance; }
+  .cv-doc .cv-item-head{ align-items:baseline; }
+  .cv-doc .cv-item-head > span:last-child{ white-space:nowrap; flex-shrink:0; }
+  .cv-doc .cv-item, .cv-doc h3.cv-h{ break-inside:avoid; }
+  .cv-doc h3.cv-h{ break-after:avoid; }
+  .cv-doc .cv-contact span{ display:inline-block; max-width:100%; overflow-wrap:anywhere; }
   .cv-doc .cv-name{ font-family:var(--font-display); font-size:23px; font-weight:600; margin:0 0 2px; }
   .cv-doc .cv-title{ font-size:13.5px; color:#4B525C; margin:0 0 10px; }
   .cv-doc .cv-contact{ font-size:11.5px; color:#4B525C; margin-bottom:10px; }
-  .cv-doc .cv-contact span:not(:last-child)::after{ content:"·"; margin:0 7px; color:#B9B29E; }
+  .cv-doc .cv-contact{ display:flex; flex-wrap:wrap; gap:2px 16px; }   /* pas de séparateur : aucun signe orphelin en fin ou début de ligne */
   .cv-doc h3.cv-h{ font-size:11px; text-transform:uppercase; letter-spacing:.08em; border-bottom:1.5px solid #20242B; padding-bottom:4px; margin:18px 0 9px; font-family:var(--font-body); font-weight:700; }
   .cv-doc .cv-item{ margin-bottom:11px; }
   .cv-doc .cv-item-head{ display:flex; justify-content:space-between; gap:10px; font-weight:600; font-size:12.5px; }
@@ -436,7 +449,7 @@
   .cv-doc .cv-skill{ font-size:11px; }
   .empty-note{ color:#8b8f96; font-style:italic; font-size:12.5px; }
 
-  .lettre-doc{ font-size:13px; line-height:1.7; }
+  .lettre-doc{ font-size:var(--doc-fs,13px); line-height:var(--doc-lh,1.7); }
   .lettre-doc .l-from{ margin-bottom:22px; }
   .lettre-doc .l-to{ margin-bottom:22px; }
   .lettre-doc .l-date{ text-align:right; margin-bottom:22px; font-size:12px; color:#4B525C; }
@@ -1194,7 +1207,7 @@
           <div style="margin:0 0 8px;"><label class="hint" style="display:flex;gap:6px;align-items:center;"><input type="checkbox" id="anon-mask-employers"> Anonymiser aussi les noms d'employeurs dans le PDF anonymisé</label>
           <label class="hint" style="display:flex;gap:6px;align-items:center;"><input type="checkbox" id="anon-mask-schools"> Anonymiser aussi les noms d'établissements de formation</label></div>
           <div class="cv-length" id="cv-length" aria-live="polite"></div>
-          <div class="paper cv-doc" id="cv-preview"></div>
+          <div class="sheet-fit" data-sheet="cv-preview"><div class="paper cv-doc sheet" id="cv-preview" lang="fr"></div></div>
           <span class="download-status" id="cv-download-status"></span>
         </div>
       </div>
@@ -1309,7 +1322,7 @@
               <button class="btn btn-sm" id="btn-print-lettre">Télécharger en PDF</button>
             </div>
           </div>
-          <div class="paper lettre-doc" id="lettre-preview"></div>
+          <div class="sheet-fit" data-sheet="lettre-preview"><div class="paper lettre-doc sheet" id="lettre-preview" lang="fr"></div></div>
           <span class="download-status" id="lettre-download-status"></span>
         </div>
       </div>
@@ -1343,7 +1356,7 @@
             <span class="eyebrow">Aperçu</span>
             <button class="btn btn-sm" id="btn-print-annexe">Télécharger en PDF</button>
           </div>
-          <div class="paper annexe-doc" id="annexe-preview"></div>
+          <div class="sheet-fit" data-sheet="annexe-preview"><div class="paper annexe-doc sheet" id="annexe-preview" lang="fr"></div></div>
           <span class="download-status" id="annexe-download-status"></span>
         </div>
       </div>
@@ -1986,25 +1999,41 @@ function canvasBandBlank(ctx, width, height, y, half){
   for(var i = 0; i < d.length; i += 4){ if(d[i + 3] > 0 && (d[i] < 238 || d[i + 1] < 238 || d[i + 2] < 238)) return false; }
   return true;
 }
-// Choisit la coupure de page : d'abord une fin de bloc connue (`breaks`), vérifiée sur l'image réelle ; sinon le blanc le plus proche au-dessus de la fin de page ;
-// jamais au milieu d'une ligne, même si la mise en page de l'export diffère légèrement de celle mesurée.
-function pickPageCut(ctx, canvas, sy, end, pxPerPage, breaks){
+// Géométrie de page : source unique pour l'aperçu (feuille A4 à l'échelle, voir `.paper.sheet`) et pour l'export PDF.
+// Marges : 16 mm à gauche et à droite, 14 mm en haut et en bas. `cw` = largeur du texte en px CSS (210 mm - 2 × 16 mm à 96 ppp).
+var PAGE = { wPt: 595.28, hPt: 841.89, mxMm: 16, myMm: 14 };
+function pageGeo(){
+  var mm = 72 / 25.4, mx = PAGE.mxMm * mm, my = PAGE.myMm * mm, availW = PAGE.wPt - 2 * mx, availH = PAGE.hPt - 2 * my;
+  return { mx: mx, my: my, availW: availW, availH: availH, cw: Math.round(availW / 72 * 96) };
+}
+// Une coupure ne doit pas tomber dans une zone à garder entière : une expérience ou un paragraphe courts, les 2 lignes qui suivent un titre de rubrique,
+// ni laisser moins de 2 lignes d'un bloc de chaque côté (veuves et orphelines).
+function cutAllowed(y, zones, lineH){
+  for(var i = 0; i < zones.length; i++){
+    var z = zones[i];
+    if(y <= z.top + 3 || y >= z.bottom - 3) continue;   // tolérance : les coordonnées sont arrondies
+    if(z.hard) return false;
+    if(z.bottom - z.top < 6 * lineH) return false;
+    if(y - z.top < 2.4 * lineH || z.bottom - y < 2.4 * lineH) return false;
+  }
+  return true;
+}
+// Choisit la coupure de page : d'abord une fin de bloc connue (`breaks`) autorisée par `cutAllowed` et vérifiée sur l'image réelle ; sinon le blanc autorisé
+// le plus proche au-dessus de la fin de page ; jamais au milieu d'une ligne, même si la mise en page de l'export diffère légèrement de celle mesurée.
+function pickPageCut(ctx, canvas, sy, end, pxPerPage, breaks, zones, lineH){
   var half = Math.max(2, Math.round(PDF_CAPTURE_SCALE * 2)), min = sy + pxPerPage * 0.55, cand = 0, i;
+  zones = zones || []; lineH = lineH || 30;
   var ok = function(y){ try{ return canvasBandBlank(ctx, canvas.width, canvas.height, y, half); }catch(e){ return true; } };
-  for(i = breaks.length - 1; i >= 0; i--){ var b = breaks[i]; if(b > min && b <= end && ok(b)){ cand = b; break; } }
-  if(!cand){ for(var y = end; y > min; y--){ if(ok(y)){ cand = y; break; } } }
+  for(i = breaks.length - 1; i >= 0; i--){ var b = breaks[i]; if(b > min && b <= end && cutAllowed(b, zones, lineH) && ok(b)){ cand = b; break; } }
+  if(!cand){ for(var y = end; y > min; y--){ if(cutAllowed(y, zones, lineH) && ok(y)){ cand = y; break; } } }
+  if(!cand){ for(var y2 = end; y2 > min; y2--){ if(ok(y2)){ cand = y2; break; } } }   // dernier recours : un blanc, même dans un bloc
   return cand || end;
 }
 
-// Découpe un long aperçu (capturé en une seule image) sur autant de pages A4 que nécessaire.
-// `breaks` : positions (en pixels du canvas) où une coupure est propre (fin de bloc) ; on coupe
-// au plus proche de la fin de page, sans scinder une ligne ni isoler un titre. Une marge de sécurité
-// (1,5 % de la page) évite qu'une ligne touche le bas de page.
-function addCanvasAsPages(doc, canvas, margin, startNewPage, breaks){
-  var pageW = doc.internal.pageSize.getWidth();
-  var pageH = doc.internal.pageSize.getHeight();
-  var availW = pageW - margin * 2;
-  var availH = pageH - margin * 2;
+// Découpe un long aperçu (capturé en une seule image) sur autant de pages A4 que nécessaire, dans les marges de `geo`.
+// `breaks` : positions (en pixels du canvas) où une coupure est propre (fin de bloc) ; `zones` : blocs à ne pas couper (voir cutAllowed).
+function addCanvasAsPages(doc, canvas, geo, startNewPage, breaks, zones, lineH){
+  var availW = geo.availW, availH = geo.availH;
   var scale = availW / canvas.width;
   var pxPerPage = Math.max(1, Math.floor(availH / scale * 0.985));
   breaks = (breaks || []).slice().sort(function(a, b){ return a - b; });
@@ -2014,7 +2043,7 @@ function addCanvasAsPages(doc, canvas, margin, startNewPage, breaks){
   var sy = 0, first = true;
   while(sy < canvas.height - 2){
     var end = Math.min(canvas.height, sy + pxPerPage);
-    if(end < canvas.height){ end = pickPageCut(ctx, canvas, sy, end, pxPerPage, breaks); }
+    if(end < canvas.height){ end = pickPageCut(ctx, canvas, sy, end, pxPerPage, breaks, zones, lineH); }
     var sh = end - sy;
     if(startNewPage || !first){ doc.addPage(); }
     first = false;
@@ -2025,10 +2054,34 @@ function addCanvasAsPages(doc, canvas, margin, startNewPage, breaks){
     sctx.fillStyle = "#ffffff";
     sctx.fillRect(0, 0, sliceCanvas.width, sliceCanvas.height);
     sctx.drawImage(canvas, 0, sy, canvas.width, sh, 0, 0, canvas.width, sh);
-    doc.addImage(sliceCanvas.toDataURL("image/jpeg", 0.92), "JPEG", margin, margin, availW, sh * scale);
+    doc.addImage(sliceCanvas.toDataURL("image/jpeg", 0.92), "JPEG", geo.mx, geo.my, availW, sh * scale);
     sy = end;
   }
 }
+
+// Feuille A4 à l'échelle : l'aperçu fait toujours 794 px de large (marges comprises) et est réduit par CSS pour tenir dans la colonne ; sur petit écran
+// (colonne de moins de 560 px), il reste fluide pour rester lisible.
+var SHEET_W = 794;
+function fitSheets(){
+  document.querySelectorAll(".sheet-fit").forEach(function(wrap){
+    var el = document.getElementById(wrap.getAttribute("data-sheet")), w = wrap.clientWidth; if(!el || !w) return;
+    if(w < 560){ el.classList.remove("sheet"); el.style.transform = ""; wrap.classList.remove("fit-on"); wrap.style.height = ""; return; }
+    el.classList.add("sheet");
+    var k = Math.min(1, w / SHEET_W);
+    el.style.transform = k < 1 ? "scale(" + k + ")" : "";
+    wrap.classList.toggle("fit-on", k < 1);
+    wrap.style.height = k < 1 ? Math.ceil(el.offsetHeight * k) + "px" : "";
+  });
+}
+(function(){
+  var raf = 0, go = function(){ cancelAnimationFrame(raf); raf = requestAnimationFrame(fitSheets); };
+  document.querySelectorAll(".sheet-fit").forEach(function(wrap){
+    var el = document.getElementById(wrap.getAttribute("data-sheet"));
+    if(window.ResizeObserver) new ResizeObserver(go).observe(wrap);
+    if(el && window.MutationObserver) new MutationObserver(go).observe(el, { childList: true, subtree: true, characterData: true });
+  });
+  window.addEventListener("resize", go);
+})();
 
 function pdfLibsReady(){
   return typeof window.html2canvas === "function" && !!(window.jspdf && window.jspdf.jsPDF);
@@ -2052,6 +2105,16 @@ function makePdfClone(el, width){
   return clone;
 }
 
+// Zones à garder entières, en pixels du canvas : expériences et paragraphes, et un titre de rubrique avec les 2 premières lignes qui le suivent.
+function pdfZones(clone){
+  var top = clone.getBoundingClientRect().top, S = PDF_CAPTURE_SCALE, zones = [];
+  clone.querySelectorAll(".cv-item, p, .l-from, .l-to").forEach(function(n){ var r = n.getBoundingClientRect(); zones.push({ top: (r.top - top) * S, bottom: (r.bottom - top) * S }); });
+  clone.querySelectorAll("h3.cv-h").forEach(function(h){
+    var r = h.getBoundingClientRect(), nx = h.nextElementSibling, nb = nx ? nx.getBoundingClientRect() : r;
+    zones.push({ top: (r.top - top) * S, bottom: (Math.min(nb.bottom, nb.top + 40) - top) * S, hard: true });
+  });
+  return zones;
+}
 function pdfBreaks(clone){
   var top = clone.getBoundingClientRect().top, out = [];
   clone.querySelectorAll(".cv-item, li, p, .l-from, .l-to, .l-date, .l-obj, .cv-skills, .cv-sub").forEach(function(n){
@@ -2060,26 +2123,25 @@ function pdfBreaks(clone){
   return out;
 }
 
-// Largeur de mise en page : 680 px donne ~9,5 pt ; on élargit (texte plus petit) jusqu'à tenir dans la limite de pages.
-function fitPdfClone(el, doc, margin){
+// Mise en page à la largeur du texte (`geo.cw`, celle de l'aperçu). Au-delà de la limite de pages, le texte est resserré : on élargit la mise en page par pas
+// de 8 px (la police rétrécit à l'impression) jusqu'à 14 % ; les marges ne bougent jamais.
+function fitPdfClone(el, geo){
   var maxPages = PDF_MAX_PAGES[el.id] || 99;
-  var pageW = doc.internal.pageSize.getWidth(), pageH = doc.internal.pageSize.getHeight();
-  var availW = pageW - margin * 2, availH = pageH - margin * 2;
-  var clone = null, width = 680;
-  for(; width <= 800; width += 20){
+  var clone = null, width = geo.cw, maxW = Math.round(geo.cw / 0.86);
+  for(; width <= maxW; width += 8){
     if(clone) clone.remove();
     clone = makePdfClone(el, width);
-    var pagePx = availH * width / availW;
+    var pagePx = geo.availH * width / geo.availW;
     var pages = Math.ceil((clone.getBoundingClientRect().height / (pagePx * 0.97)));
     if(pages <= maxPages) break;
   }
-  return { clone: clone, width: width, maxPages: maxPages };
+  return { clone: clone, width: width, maxPages: maxPages, squeezed: width > geo.cw };
 }
 
 function buildPdfFromSections(elements){
   var jsPDFCtor = window.jspdf.jsPDF;
   var doc = new jsPDFCtor({ unit: "pt", format: "a4" });
-  var margin = 32;
+  var geo = pageGeo();
   var chain = Promise.resolve();
   var overflow = [];
   elements.forEach(function(el, i){
@@ -2087,14 +2149,14 @@ function buildPdfFromSections(elements){
       var panel = el.closest(".panel");
       var wasActive = panel && panel.classList.contains("active");
       if(panel && !wasActive){ panel.classList.add("pdf-capturing"); }
-      var fit = fitPdfClone(el, doc, margin);
-      var breaks = pdfBreaks(fit.clone);
+      var fit = fitPdfClone(el, geo);
+      var breaks = pdfBreaks(fit.clone), zones = pdfZones(fit.clone), lineH = 20 * PDF_CAPTURE_SCALE;
       var restore = function(){ fit.clone.remove(); if(panel && !wasActive){ panel.classList.remove("pdf-capturing"); } };
       return window.html2canvas(fit.clone, { backgroundColor: "#ffffff", scale: PDF_CAPTURE_SCALE, useCORS: true, windowWidth: fit.width }).then(
         function(canvas){
           restore();
           var before = doc.internal.getNumberOfPages();
-          addCanvasAsPages(doc, canvas, margin, i > 0, breaks);
+          addCanvasAsPages(doc, canvas, geo, i > 0, breaks, zones, lineH);
           var used = doc.internal.getNumberOfPages() - before + (i > 0 ? 0 : 0);
           if(used > fit.maxPages) overflow.push(el.id === "cv-preview" ? "CV" : "lettre");
         },
@@ -2352,8 +2414,8 @@ function atsAnalysis(){
   if(!(p.email || "").trim() || !(p.tel || "").trim()) notes.push({ action: "manual", text: "Renseigne ton email et ton téléphone : un CV sans coordonnées est écarté par beaucoup de filtres." });
   if(!(state.cv.resume || "").trim()) notes.push({ action: "auto-resume", text: "Ajoute une accroche de 2 phrases qui reprend les mots-clés de l'annonce." });
   var poste = cleanPosteTitle(state.annonce.poste || "");
-  if(poste && countTerm(norm([p.titre, state.cv.resume].join(" ")), norm(poste)) === 0 && !hasTerm(norm([p.titre, state.cv.resume].join(" ")), poste)) notes.push({ action: "manual", text: "L'intitulé visé (« " + poste + " ») n'apparaît ni dans ton titre ni dans l'accroche. Si c'est bien ton métier visé, reprends-le tel quel." });
-  if(annonceLooksEnglish() && state.cv.lang !== "en") notes.push({ action: "manual", text: "L'annonce est en anglais : passe le CV en English (boutons « Langue du CV »)." });
+  if(poste && countTerm(norm([p.titre, state.cv.resume].join(" ")), norm(poste)) === 0 && !hasTerm(norm([p.titre, state.cv.resume].join(" ")), poste)) notes.push({ action: "set-title", value: poste, text: "L'intitulé visé (« " + poste + " ») n'apparaît ni dans ton titre ni dans l'accroche. Si c'est bien ton métier visé, reprends-le tel quel." });
+  if(annonceLooksEnglish() && state.cv.lang !== "en") notes.push({ action: "set-lang", text: "L'annonce est en anglais : passe le CV en English (boutons « Langue du CV »)." });
   missing.sort(function(a, b){ return ((b.kind === "skill" ? 100 : 0) + (b.count || 0)) - ((a.kind === "skill" ? 100 : 0) + (a.count || 0)); });   // priorité : compétences, puis fréquence dans l'annonce
   var inBase = missing.filter(function(m){ return m.inBase; }).length;
   return { pct: Math.round((found.length / kws.length) * 100), potentiel: Math.round(((found.length + inBase) / kws.length) * 100), found: found, missing: missing, notes: notes, total: kws.length };
@@ -2393,18 +2455,20 @@ function renderATS(){
     : "Tous les mots-clés détectés apparaissent dans le CV.";
 
   var auto = a.missing.filter(function(m){ return m.action !== "manual"; });
-  var autoNotes = a.notes.filter(function(n){ return n.action === "auto-resume"; });
+  var autoNotes = a.notes.filter(function(n){ return n.action === "auto-resume" || n.action === "set-title" || n.action === "set-lang"; });
   var manual = a.missing.filter(function(m){ return m.action === "manual"; });
   var manualNotes = a.notes.filter(function(n){ return n.action === "manual"; });
   var canAuto = auto.length + autoNotes.length > 0;
-  document.getElementById("btn-ats-optimize").disabled = !canAuto;
+  var optBtn = document.getElementById("btn-ats-optimize");
+  optBtn.disabled = !canAuto;
+  optBtn.textContent = canAuto ? "Tout optimiser (" + (auto.length + autoNotes.length) + ")" : "Tout est optimisé";
   document.getElementById("btn-ats-plan").style.display = a.pct < 99 ? "inline-flex" : "none";
 
   var html = "";
   if(auto.length || autoNotes.length){
-    html += '<p class="eyebrow" style="margin:10px 0 4px;">Je peux le faire (bouton « Optimiser »)</p><ul class="ats-list">';
-    auto.forEach(function(m){ html += "<li><strong>" + esc(displayTerm(m.term)) + "</strong> : " + esc(m.detail) + "</li>"; });
-    autoNotes.forEach(function(n){ html += "<li>" + esc(n.text) + "</li>"; });
+    html += '<p class="eyebrow" style="margin:10px 0 4px;">Je peux le faire</p><ul class="ats-list">';
+    auto.forEach(function(m){ html += "<li><strong>" + esc(displayTerm(m.term)) + "</strong> : " + esc(m.detail) + ' <button class="btn btn-sm" type="button" data-ats-apply="m:' + esc(m.term) + '">Appliquer</button></li>'; });
+    autoNotes.forEach(function(n){ html += "<li>" + esc(n.text) + ' <button class="btn btn-sm" type="button" data-ats-apply="n:' + n.action + '">Appliquer</button></li>'; });
     html += "</ul>";
   }
   if(manual.length || manualNotes.length){
@@ -2421,42 +2485,106 @@ function renderATS(){
     onBaseChanged(true); renderSkillChips(); renderSkillSuggestions(); renderCVPreview(); persist();
   }); });
 
+  sugEl.querySelectorAll("[data-ats-apply]").forEach(function(b){ b.addEventListener("click", function(){
+    var key = b.getAttribute("data-ats-apply"), a2 = atsAnalysis(); if(!a2) return;
+    atsUndoPush();
+    var msg = key.indexOf("m:") === 0 ? atsApplyMissing(a2.missing.find(function(m){ return m.term === key.slice(2); })) : atsApplyNote(key.slice(2));
+    ATS_LAST_LOG = { before: a2.pct, done: msg ? [msg] : [], undo: true };
+    atsRefreshAll();
+  }); });
+
   var res = document.getElementById("ats-result");
   var far = a.pct < ATS_FAR_THRESHOLD && !canAuto;
   var txt = "";
   if(ATS_LAST_LOG){ txt += ATS_LAST_LOG.before + "% → " + a.pct + "% après optimisation. " + (ATS_LAST_LOG.done.length ? "Fait : " + ATS_LAST_LOG.done.join(" ; ") + "." : "Rien de plus à ajouter automatiquement."); }
   if(far){ txt += (txt ? " " : "") + "Écart très important : " + a.missing.length + " mots-clés sur " + a.total + " ne sont pas couverts. Vérifie la liste « Absents de ta base » : si tu maîtrises certains de ces points, ajoute-les à ta base ; sinon, ce poste est éloigné de ton parcours actuel et le plan d'action détaille ce qu'il faudrait acquérir."; }
   res.textContent = txt;
+  if(ATS_UNDO.length){
+    var ub = document.createElement("button"); ub.type = "button"; ub.className = "btn btn-ghost btn-sm"; ub.style.marginLeft = "8px"; ub.id = "btn-ats-undo";
+    ub.textContent = "Annuler" + (ATS_LAST_LOG && ATS_LAST_LOG.n > 1 ? " les " + ATS_LAST_LOG.n + " changements" : " le dernier changement");
+    ub.addEventListener("click", atsUndo); res.appendChild(ub);
+  }
   res.className = far ? "hint ats-far" : "hint";
 }
 
-function atsOptimize(){
-  var a = atsAnalysis(); if(!a) return;
+// Annulation : instantané de la base, du profil et du CV avant chaque application (en mémoire, 30 au plus).
+var ATS_UNDO = [];
+function atsUndoPush(group){
+  ATS_UNDO.push({ snap: JSON.stringify({ library: state.library, cv: state.cv, profil: state.profil }), group: group || 1 });
+  if(ATS_UNDO.length > 30) ATS_UNDO.shift();
+}
+function atsUndo(){
+  var e = ATS_UNDO.pop(); if(!e) return;
+  var o = JSON.parse(e.snap);
+  state.library = o.library; state.cv = o.cv; state.profil = o.profil;
+  ATS_LAST_LOG = null;
+  var t = document.getElementById("cv-titre"); if(t) t.value = state.cv.titre || state.profil.titre || "";
+  var rs = document.getElementById("cv-resume"); if(rs) rs.value = state.cv.resume || "";
+  document.querySelectorAll("#lang-segmented button").forEach(function(b){ b.classList.toggle("active", b.getAttribute("data-lang") === state.cv.lang); });
+  atsRefreshAll();
+}
+function atsRefreshAll(){
+  renderSkillChips(); renderSkillSuggestions(); renderExpList(); renderCVPreview(); refreshCVStatus(); persist();
+}
+// Applique un mot-clé « dans ta base » : remet l'expérience ou ajoute la compétence. Rien n'est inventé. Renvoie ce qui a été fait.
+function atsApplyMissing(m){
+  if(!m) return "";
   var done = [];
-  a.missing.forEach(function(m){
-    if(m.action === "include-exp"){
-      m.ids.forEach(function(id){
-        if((state.cv.excludedExp || []).indexOf(id) !== -1){
-          state.cv.pins = state.cv.pins || {}; state.cv.hides = state.cv.hides || {};
-          state.cv.pins["exp:" + id] = true; delete state.cv.hides["exp:" + id];
-          var e = state.library.experiences.find(function(x){ return x.id === id; });
-          done.push("expérience « " + (e && (e.poste || e.entreprise)) + " » remise dans le CV");
-        }
-      });
-    } else if(m.action === "add-skill"){
-      var created = addSkillRaw(m.term);
-      var sk = created || state.library.competences.find(function(c){ return norm(c.label) === norm(m.term); });
-      if(sk){ state.cv.pins = state.cv.pins || {}; state.cv.hides = state.cv.hides || {}; state.cv.pins["skill:" + sk.id] = true; delete state.cv.hides["skill:" + sk.id]; done.push("compétence « " + displayTerm(m.term) + " » " + (created ? "ajoutée" : "remise dans le CV")); }
-    }
-  });
-  var after = atsAnalysis();
-  if(after && ((after.notes || []).some(function(n){ return n.action === "auto-resume"; }) || after.found.length)){
+  if(m.action === "include-exp"){
+    m.ids.forEach(function(id){
+      if((state.cv.excludedExp || []).indexOf(id) !== -1){
+        state.cv.pins = state.cv.pins || {}; state.cv.hides = state.cv.hides || {};
+        state.cv.pins["exp:" + id] = true; delete state.cv.hides["exp:" + id];
+        var e = state.library.experiences.find(function(x){ return x.id === id; });
+        done.push("expérience « " + (e && (e.poste || e.entreprise)) + " » remise dans le CV");
+      }
+    });
+  } else if(m.action === "add-skill"){
+    var created = addSkillRaw(m.term);
+    var sk = created || state.library.competences.find(function(c){ return norm(c.label) === norm(m.term); });
+    if(sk){ state.cv.pins = state.cv.pins || {}; state.cv.hides = state.cv.hides || {}; state.cv.pins["skill:" + sk.id] = true; delete state.cv.hides["skill:" + sk.id]; done.push("compétence « " + displayTerm(m.term) + " » " + (created ? "ajoutée" : "remise dans le CV")); }
+  }
+  return done.join(" ; ");
+}
+function atsApplyNote(action){
+  if(action === "auto-resume"){
     var before = state.cv.resume;
     document.getElementById("btn-resume-auto").click();
-    if(state.cv.resume !== before) done.push("accroche adaptée à l'annonce");
+    return state.cv.resume !== before ? "accroche adaptée à l'annonce" : "";
   }
-  ATS_LAST_LOG = { before: a.pct, done: done };
-  renderSkillChips(); renderSkillSuggestions(); renderExpList(); renderCVPreview(); refreshCVStatus(); persist();
+  if(action === "set-title"){
+    var poste = cleanPosteTitle(state.annonce.poste || ""); if(!poste) return "";
+    state.cv.titre = poste; var t = document.getElementById("cv-titre"); if(t) t.value = poste;
+    return "titre du CV : « " + poste + " »";
+  }
+  if(action === "set-lang"){
+    state.cv.lang = "en";
+    document.querySelectorAll("#lang-segmented button").forEach(function(b){ b.classList.toggle("active", b.getAttribute("data-lang") === "en"); });
+    return "CV passé en anglais";
+  }
+  return "";
+}
+function atsOptimize(){
+  var a = atsAnalysis(); if(!a) return;
+  var done = [], n = 0;
+  atsUndoPush();
+  a.missing.forEach(function(m){
+    if(m.action === "include-exp" || m.action === "add-skill"){ var d = atsApplyMissing(m); if(d){ done.push(d); n++; } }
+  });
+  var after = atsAnalysis();
+  if(after){
+    after.notes.forEach(function(nt){
+      if(nt.action === "set-title" || nt.action === "set-lang"){ var d2 = atsApplyNote(nt.action); if(d2){ done.push(d2); n++; } }
+    });
+    var again = atsAnalysis();
+    if(again && ((again.notes || []).some(function(x){ return x.action === "auto-resume"; }) || again.found.length)){
+      var d3 = atsApplyNote("auto-resume"); if(d3){ done.push(d3); n++; }
+    }
+  }
+  if(!n){ ATS_UNDO.pop(); }
+  ATS_LAST_LOG = { before: a.pct, done: done, n: n };
+  if(ATS_UNDO.length && n > 1){ ATS_UNDO[ATS_UNDO.length - 1].group = n; }
+  atsRefreshAll();
 }
 
 function atsPlanMarkdown(){
@@ -3250,6 +3378,7 @@ function initPreviewEditing(){
 
 function renderCVPreview(){
   var wrap = document.getElementById("cv-preview");
+  wrap.lang = state.cv.lang === "en" ? "en" : "fr";   // la césure automatique suit la langue du CV
   var html = cvHtml();
   wrap.innerHTML = html || '<p class="empty-note">Importe un CV dans « Ma base » et remplis ton profil : le CV se construit ici.</p>';
   renderComposition();
@@ -4034,6 +4163,7 @@ function renderLettrePreview(){
   var l = state.lettre;
   var an = state.annonce;
   var wrap = document.getElementById("lettre-preview");
+  wrap.lang = l.lang === "en" ? "en" : "fr";
   var en = l.lang === "en";
 
   var hasMaterial = state.library.experiences.some(function(e){ return e.poste.trim() || e.entreprise.trim(); }) ||
@@ -4985,23 +5115,23 @@ document.getElementById("cv-orientation").addEventListener("change", function(){
 var CV_LEN = [{ max: 2, cls: "len-green", txt: "longueur idéale" }, { max: 3, cls: "len-yellow", txt: "acceptable pour un parcours long" }, { max: 4, cls: "len-orange", txt: "trop long : retire des éléments" }, { max: 99, cls: "len-red", txt: "beaucoup trop long : à raccourcir" }];
 function cvPageLayout(){
   var el = document.getElementById("cv-preview"); if(!el || !el.querySelector(".cv-name")) return null;
-  var availW = 595.28 - 64, availH = 841.89 - 64, clone = null, width = 680, pagePx = 0;
-  for(; width <= 800; width += 20){
-    if(clone) clone.remove();
-    clone = makePdfClone(el, width);
-    pagePx = availH * width / availW;
-    if(Math.ceil(clone.getBoundingClientRect().height / (pagePx * 0.97)) <= 2) break;
-  }
-  var top = clone.getBoundingClientRect().top, total = clone.getBoundingClientRect().height, brk = [];
+  var geo = pageGeo(), fit = fitPdfClone(el, geo), clone = fit.clone, width = fit.width, pagePx = geo.availH * width / geo.availW;
+  var top = clone.getBoundingClientRect().top, total = clone.getBoundingClientRect().height, brk = [], zones = [], S = 1;
   clone.querySelectorAll(".cv-item, li, p, .cv-skills, .cv-sub").forEach(function(n){ brk.push(n.getBoundingClientRect().bottom - top); });
+  clone.querySelectorAll(".cv-item, p").forEach(function(n){ var r = n.getBoundingClientRect(); zones.push({ top: r.top - top, bottom: r.bottom - top }); });
+  clone.querySelectorAll("h3.cv-h").forEach(function(h){ var r = h.getBoundingClientRect(), nx = h.nextElementSibling, nb = nx ? nx.getBoundingClientRect() : r; zones.push({ top: r.top - top, bottom: Math.min(nb.bottom, nb.top + 40) - top, hard: true }); });
   clone.remove();
   var cuts = [], sy = 0;
   while(total - sy > 2){
     var end = Math.min(total, sy + pagePx * 0.985);
-    if(end < total){ var cand = 0; brk.forEach(function(b){ if(b > sy + pagePx * 0.55 && b <= end) cand = b; }); if(cand) end = cand; cuts.push(end); }
+    if(end < total){
+      var cand = 0, min = sy + pagePx * 0.55;
+      brk.forEach(function(b){ if(b > min && b <= end && cutAllowed(b, zones, 20)) cand = b; });
+      if(cand) end = cand; cuts.push(end);
+    }
     sy = end;
   }
-  return { pages: cuts.length + 1, cuts: cuts.map(function(c){ return c / total; }), squeezed: width > 680 };
+  return { pages: cuts.length + 1, cuts: cuts.map(function(c){ return c / total; }), squeezed: fit.squeezed, scale: Math.round(geo.cw / width * 100) };
 }
 function renderCvLength(){
   var el = document.getElementById("cv-preview"), bar = document.getElementById("cv-length"); if(!el || !bar) return;
@@ -5010,7 +5140,7 @@ function renderCvLength(){
   var lay = cvPageLayout();
   if(!lay){ bar.innerHTML = ""; return; }
   var lv = CV_LEN.find(function(x){ return lay.pages <= x.max; });
-  bar.innerHTML = '<span class="len-pill ' + lv.cls + '">' + lay.pages + (lay.pages > 1 ? " pages" : " page") + '</span><span>' + lv.txt + (lay.pages === 1 ? " (1 page convient surtout aux parcours courts)" : "") + '. Les traits rouges montrent les coupures du PDF.</span>';
+  bar.innerHTML = '<span class="len-pill ' + lv.cls + '">' + lay.pages + (lay.pages > 1 ? " pages" : " page") + '</span><span>' + (lay.squeezed ? "Texte resserré à " + lay.scale + " % à l'export pour tenir en 2 pages. " : "") + lv.txt + (lay.pages === 1 ? " (1 page convient surtout aux parcours courts)" : "") + '. Les traits rouges montrent les coupures du PDF.</span>';
   var h = el.scrollHeight;
   lay.cuts.forEach(function(f, i){ var d = document.createElement("div"); d.className = "page-cut"; d.style.top = Math.round(f * h) + "px"; d.innerHTML = "<span>Page " + (i + 2) + "</span>"; el.appendChild(d); });
 }

@@ -3,6 +3,7 @@
 Document vivant : ce qui est fait, ce qui attend un tiers, ce qui reste à faire, et les notes pour plus tard.
 
 ## Fait
+- **Mise en page propre** : aperçu du CV, de la lettre et de l'annexe en feuille A4 à l'échelle, avec les mêmes marges (16 mm × 14 mm) et les mêmes retours à la ligne que le PDF ; coupes de page qui évitent les lignes isolées et les titres orphelins ; dates insécables ; césure et équilibrage des lignes.
 
 - Base personnelle fusionnée à chaque import de CV, carte de la base, certifications, CV composé automatiquement selon le profil et l'annonce, liste des manques à côté du CV.
 - Profils de recherche (13 domaines) avec CV type, recherche d'entreprises (candidatures spontanées), onglet Freelance (offre de service, ciblage des intermédiaires, lettre d'offre de service), **plaquette freelance (10 modèles A4, plusieurs plaquettes, offres suggérées, accroches, suivi des envois et statistiques)**.
@@ -45,6 +46,7 @@ Décisions du 26 novembre 2026. Vocabulaire : **candidature** pour une demande d
 | Identité de l'éditeur | À renseigner dans `legal/config.js` | Relecture juridique des pages légales |
 
 ## À faire ensuite (backlog)
+- **Diagnostic de l'optimisation du CV (à faire, par étapes)** : (1) *fait pour les mots-clés, le titre, l'accroche et la langue* : bouton « Appliquer » sur chaque suggestion, « Tout optimiser » et annulation ; (2) correcteur local d'orthographe (dictionnaire français hébergé), de grammaire sûre et de typographie ; (3) principes de communication appliquables (scinder une phrase, remplacer un mot flou, demander le chiffre manquant) ; (4) flux « Candidater » en trois temps ; (5) navigation réduite et refonte visuelle.
 
 1. Synchronisation : notifications push (appli installée), propagation de la suppression d'une personne, historique des révisions consultable.
 2. Affiner les références freelance selon les retours de test (classement par cible et persona, corrections apprises).
