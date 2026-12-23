@@ -46,7 +46,7 @@ Décisions du 26 novembre 2026. Vocabulaire : **candidature** pour une demande d
 | Identité de l'éditeur | À renseigner dans `legal/config.js` | Relecture juridique des pages légales |
 
 ## À faire ensuite (backlog)
-- **Diagnostic de l'optimisation du CV (à faire, par étapes)** : (1) bouton « Appliquer » sur chaque suggestion, « Tout optimiser » et annulation ; (2) correcteur local d'orthographe (dictionnaire français hébergé), de grammaire sûre et de typographie ; (3) principes de communication appliquables (scinder une phrase, remplacer un mot flou, demander le chiffre manquant) ; (4) flux « Candidater » en trois temps ; (5) navigation réduite et refonte visuelle.
+- **Diagnostic de l'optimisation du CV (à faire, par étapes)** : (1) *fait pour les mots-clés, le titre, l'accroche et la langue* : bouton « Appliquer » sur chaque suggestion, « Tout optimiser » et annulation ; (2) correcteur local d'orthographe (dictionnaire français hébergé), de grammaire sûre et de typographie ; (3) principes de communication appliquables (scinder une phrase, remplacer un mot flou, demander le chiffre manquant) ; (4) flux « Candidater » en trois temps ; (5) navigation réduite et refonte visuelle.
 
 1. Synchronisation : notifications push (appli installée), propagation de la suppression d'une personne, historique des révisions consultable.
 2. Affiner les références freelance selon les retours de test (classement par cible et persona, corrections apprises).

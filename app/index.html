@@ -2414,8 +2414,8 @@ function atsAnalysis(){
   if(!(p.email || "").trim() || !(p.tel || "").trim()) notes.push({ action: "manual", text: "Renseigne ton email et ton téléphone : un CV sans coordonnées est écarté par beaucoup de filtres." });
   if(!(state.cv.resume || "").trim()) notes.push({ action: "auto-resume", text: "Ajoute une accroche de 2 phrases qui reprend les mots-clés de l'annonce." });
   var poste = cleanPosteTitle(state.annonce.poste || "");
-  if(poste && countTerm(norm([p.titre, state.cv.resume].join(" ")), norm(poste)) === 0 && !hasTerm(norm([p.titre, state.cv.resume].join(" ")), poste)) notes.push({ action: "manual", text: "L'intitulé visé (« " + poste + " ») n'apparaît ni dans ton titre ni dans l'accroche. Si c'est bien ton métier visé, reprends-le tel quel." });
-  if(annonceLooksEnglish() && state.cv.lang !== "en") notes.push({ action: "manual", text: "L'annonce est en anglais : passe le CV en English (boutons « Langue du CV »)." });
+  if(poste && countTerm(norm([p.titre, state.cv.resume].join(" ")), norm(poste)) === 0 && !hasTerm(norm([p.titre, state.cv.resume].join(" ")), poste)) notes.push({ action: "set-title", value: poste, text: "L'intitulé visé (« " + poste + " ») n'apparaît ni dans ton titre ni dans l'accroche. Si c'est bien ton métier visé, reprends-le tel quel." });
+  if(annonceLooksEnglish() && state.cv.lang !== "en") notes.push({ action: "set-lang", text: "L'annonce est en anglais : passe le CV en English (boutons « Langue du CV »)." });
   missing.sort(function(a, b){ return ((b.kind === "skill" ? 100 : 0) + (b.count || 0)) - ((a.kind === "skill" ? 100 : 0) + (a.count || 0)); });   // priorité : compétences, puis fréquence dans l'annonce
   var inBase = missing.filter(function(m){ return m.inBase; }).length;
   return { pct: Math.round((found.length / kws.length) * 100), potentiel: Math.round(((found.length + inBase) / kws.length) * 100), found: found, missing: missing, notes: notes, total: kws.length };
@@ -2455,18 +2455,20 @@ function renderATS(){
     : "Tous les mots-clés détectés apparaissent dans le CV.";
 
   var auto = a.missing.filter(function(m){ return m.action !== "manual"; });
-  var autoNotes = a.notes.filter(function(n){ return n.action === "auto-resume"; });
+  var autoNotes = a.notes.filter(function(n){ return n.action === "auto-resume" || n.action === "set-title" || n.action === "set-lang"; });
   var manual = a.missing.filter(function(m){ return m.action === "manual"; });
   var manualNotes = a.notes.filter(function(n){ return n.action === "manual"; });
   var canAuto = auto.length + autoNotes.length > 0;
-  document.getElementById("btn-ats-optimize").disabled = !canAuto;
+  var optBtn = document.getElementById("btn-ats-optimize");
+  optBtn.disabled = !canAuto;
+  optBtn.textContent = canAuto ? "Tout optimiser (" + (auto.length + autoNotes.length) + ")" : "Tout est optimisé";
   document.getElementById("btn-ats-plan").style.display = a.pct < 99 ? "inline-flex" : "none";
 
   var html = "";
   if(auto.length || autoNotes.length){
-    html += '<p class="eyebrow" style="margin:10px 0 4px;">Je peux le faire (bouton « Optimiser »)</p><ul class="ats-list">';
-    auto.forEach(function(m){ html += "<li><strong>" + esc(displayTerm(m.term)) + "</strong> : " + esc(m.detail) + "</li>"; });
-    autoNotes.forEach(function(n){ html += "<li>" + esc(n.text) + "</li>"; });
+    html += '<p class="eyebrow" style="margin:10px 0 4px;">Je peux le faire</p><ul class="ats-list">';
+    auto.forEach(function(m){ html += "<li><strong>" + esc(displayTerm(m.term)) + "</strong> : " + esc(m.detail) + ' <button class="btn btn-sm" type="button" data-ats-apply="m:' + esc(m.term) + '">Appliquer</button></li>'; });
+    autoNotes.forEach(function(n){ html += "<li>" + esc(n.text) + ' <button class="btn btn-sm" type="button" data-ats-apply="n:' + n.action + '">Appliquer</button></li>'; });
     html += "</ul>";
   }
   if(manual.length || manualNotes.length){
@@ -2483,42 +2485,106 @@ function renderATS(){
     onBaseChanged(true); renderSkillChips(); renderSkillSuggestions(); renderCVPreview(); persist();
   }); });
 
+  sugEl.querySelectorAll("[data-ats-apply]").forEach(function(b){ b.addEventListener("click", function(){
+    var key = b.getAttribute("data-ats-apply"), a2 = atsAnalysis(); if(!a2) return;
+    atsUndoPush();
+    var msg = key.indexOf("m:") === 0 ? atsApplyMissing(a2.missing.find(function(m){ return m.term === key.slice(2); })) : atsApplyNote(key.slice(2));
+    ATS_LAST_LOG = { before: a2.pct, done: msg ? [msg] : [], undo: true };
+    atsRefreshAll();
+  }); });
+
   var res = document.getElementById("ats-result");
   var far = a.pct < ATS_FAR_THRESHOLD && !canAuto;
   var txt = "";
   if(ATS_LAST_LOG){ txt += ATS_LAST_LOG.before + "% → " + a.pct + "% après optimisation. " + (ATS_LAST_LOG.done.length ? "Fait : " + ATS_LAST_LOG.done.join(" ; ") + "." : "Rien de plus à ajouter automatiquement."); }
   if(far){ txt += (txt ? " " : "") + "Écart très important : " + a.missing.length + " mots-clés sur " + a.total + " ne sont pas couverts. Vérifie la liste « Absents de ta base » : si tu maîtrises certains de ces points, ajoute-les à ta base ; sinon, ce poste est éloigné de ton parcours actuel et le plan d'action détaille ce qu'il faudrait acquérir."; }
   res.textContent = txt;
+  if(ATS_UNDO.length){
+    var ub = document.createElement("button"); ub.type = "button"; ub.className = "btn btn-ghost btn-sm"; ub.style.marginLeft = "8px"; ub.id = "btn-ats-undo";
+    ub.textContent = "Annuler" + (ATS_LAST_LOG && ATS_LAST_LOG.n > 1 ? " les " + ATS_LAST_LOG.n + " changements" : " le dernier changement");
+    ub.addEventListener("click", atsUndo); res.appendChild(ub);
+  }
   res.className = far ? "hint ats-far" : "hint";
 }
 
-function atsOptimize(){
-  var a = atsAnalysis(); if(!a) return;
+// Annulation : instantané de la base, du profil et du CV avant chaque application (en mémoire, 30 au plus).
+var ATS_UNDO = [];
+function atsUndoPush(group){
+  ATS_UNDO.push({ snap: JSON.stringify({ library: state.library, cv: state.cv, profil: state.profil }), group: group || 1 });
+  if(ATS_UNDO.length > 30) ATS_UNDO.shift();
+}
+function atsUndo(){
+  var e = ATS_UNDO.pop(); if(!e) return;
+  var o = JSON.parse(e.snap);
+  state.library = o.library; state.cv = o.cv; state.profil = o.profil;
+  ATS_LAST_LOG = null;
+  var t = document.getElementById("cv-titre"); if(t) t.value = state.cv.titre || state.profil.titre || "";
+  var rs = document.getElementById("cv-resume"); if(rs) rs.value = state.cv.resume || "";
+  document.querySelectorAll("#lang-segmented button").forEach(function(b){ b.classList.toggle("active", b.getAttribute("data-lang") === state.cv.lang); });
+  atsRefreshAll();
+}
+function atsRefreshAll(){
+  renderSkillChips(); renderSkillSuggestions(); renderExpList(); renderCVPreview(); refreshCVStatus(); persist();
+}
+// Applique un mot-clé « dans ta base » : remet l'expérience ou ajoute la compétence. Rien n'est inventé. Renvoie ce qui a été fait.
+function atsApplyMissing(m){
+  if(!m) return "";
   var done = [];
-  a.missing.forEach(function(m){
-    if(m.action === "include-exp"){
-      m.ids.forEach(function(id){
-        if((state.cv.excludedExp || []).indexOf(id) !== -1){
-          state.cv.pins = state.cv.pins || {}; state.cv.hides = state.cv.hides || {};
-          state.cv.pins["exp:" + id] = true; delete state.cv.hides["exp:" + id];
-          var e = state.library.experiences.find(function(x){ return x.id === id; });
-          done.push("expérience « " + (e && (e.poste || e.entreprise)) + " » remise dans le CV");
-        }
-      });
-    } else if(m.action === "add-skill"){
-      var created = addSkillRaw(m.term);
-      var sk = created || state.library.competences.find(function(c){ return norm(c.label) === norm(m.term); });
-      if(sk){ state.cv.pins = state.cv.pins || {}; state.cv.hides = state.cv.hides || {}; state.cv.pins["skill:" + sk.id] = true; delete state.cv.hides["skill:" + sk.id]; done.push("compétence « " + displayTerm(m.term) + " » " + (created ? "ajoutée" : "remise dans le CV")); }
-    }
-  });
-  var after = atsAnalysis();
-  if(after && ((after.notes || []).some(function(n){ return n.action === "auto-resume"; }) || after.found.length)){
+  if(m.action === "include-exp"){
+    m.ids.forEach(function(id){
+      if((state.cv.excludedExp || []).indexOf(id) !== -1){
+        state.cv.pins = state.cv.pins || {}; state.cv.hides = state.cv.hides || {};
+        state.cv.pins["exp:" + id] = true; delete state.cv.hides["exp:" + id];
+        var e = state.library.experiences.find(function(x){ return x.id === id; });
+        done.push("expérience « " + (e && (e.poste || e.entreprise)) + " » remise dans le CV");
+      }
+    });
+  } else if(m.action === "add-skill"){
+    var created = addSkillRaw(m.term);
+    var sk = created || state.library.competences.find(function(c){ return norm(c.label) === norm(m.term); });
+    if(sk){ state.cv.pins = state.cv.pins || {}; state.cv.hides = state.cv.hides || {}; state.cv.pins["skill:" + sk.id] = true; delete state.cv.hides["skill:" + sk.id]; done.push("compétence « " + displayTerm(m.term) + " » " + (created ? "ajoutée" : "remise dans le CV")); }
+  }
+  return done.join(" ; ");
+}
+function atsApplyNote(action){
+  if(action === "auto-resume"){
     var before = state.cv.resume;
     document.getElementById("btn-resume-auto").click();
-    if(state.cv.resume !== before) done.push("accroche adaptée à l'annonce");
+    return state.cv.resume !== before ? "accroche adaptée à l'annonce" : "";
   }
-  ATS_LAST_LOG = { before: a.pct, done: done };
-  renderSkillChips(); renderSkillSuggestions(); renderExpList(); renderCVPreview(); refreshCVStatus(); persist();
+  if(action === "set-title"){
+    var poste = cleanPosteTitle(state.annonce.poste || ""); if(!poste) return "";
+    state.cv.titre = poste; var t = document.getElementById("cv-titre"); if(t) t.value = poste;
+    return "titre du CV : « " + poste + " »";
+  }
+  if(action === "set-lang"){
+    state.cv.lang = "en";
+    document.querySelectorAll("#lang-segmented button").forEach(function(b){ b.classList.toggle("active", b.getAttribute("data-lang") === "en"); });
+    return "CV passé en anglais";
+  }
+  return "";
+}
+function atsOptimize(){
+  var a = atsAnalysis(); if(!a) return;
+  var done = [], n = 0;
+  atsUndoPush();
+  a.missing.forEach(function(m){
+    if(m.action === "include-exp" || m.action === "add-skill"){ var d = atsApplyMissing(m); if(d){ done.push(d); n++; } }
+  });
+  var after = atsAnalysis();
+  if(after){
+    after.notes.forEach(function(nt){
+      if(nt.action === "set-title" || nt.action === "set-lang"){ var d2 = atsApplyNote(nt.action); if(d2){ done.push(d2); n++; } }
+    });
+    var again = atsAnalysis();
+    if(again && ((again.notes || []).some(function(x){ return x.action === "auto-resume"; }) || again.found.length)){
+      var d3 = atsApplyNote("auto-resume"); if(d3){ done.push(d3); n++; }
+    }
+  }
+  if(!n){ ATS_UNDO.pop(); }
+  ATS_LAST_LOG = { before: a.pct, done: done, n: n };
+  if(ATS_UNDO.length && n > 1){ ATS_UNDO[ATS_UNDO.length - 1].group = n; }
+  atsRefreshAll();
 }
 
 function atsPlanMarkdown(){
